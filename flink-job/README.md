@@ -1,19 +1,55 @@
 # Flink Job (Java + Maven)
 
-Moduł będzie zawierał job Apache Flink (DataStream API), który:
+Pierwszy job demonstracyjny Apache Flink (DataStream API) dla przepływu:
 
-1. czyta dane z Kafka `sensor-data`,
-2. wykonuje transformacje/agregacje,
-3. zapisuje wynik do Kafka `sensor-processed`.
+`sensor-data (Kafka) -> Flink -> sensor-processed (Kafka)`
 
-## Status
+## Co robi job
 
-Szkielet projektu utworzony, bez logiki przetwarzania.
+- czyta JSON z Kafka topic `sensor-data` przez `KafkaSource`,
+- parsuje i waliduje rekordy (`SensorEvent`),
+- pomija błędne rekordy i loguje ostrzeżenia,
+- grupuje dane po `sensor_id` (`keyBy`),
+- przetwarza stanowo per czujnik (`ValueState`):
+  - liczba pomiarów,
+  - suma temperatur,
+  - średnia temperatura,
+  - detekcja anomalii (`temperature > 30°C`),
+- zapisuje wynik JSON do topic `sensor-processed` przez `KafkaSink` (AT_LEAST_ONCE),
+- używa `sensor_id` jako klucza rekordu wyjściowego Kafka.
 
-## Plan kolejnych kroków
+## Domyślna konfiguracja
 
-- [ ] Dodać klasę `SensorStreamJob`
-- [ ] Dodać model zdarzeń i parser JSON
-- [ ] Dodać source/sink Kafka
-- [ ] Dodać konfigurację parallelism do eksperymentów
+- Kafka broker: `192.168.0.12:9092`
+- Input topic: `sensor-data`
+- Output topic: `sensor-processed`
+- Consumer group id: `flink-iot-demo`
+- Start od najstarszego offsetu (`earliest`)
+- Parallelism: `2`
 
+## Budowanie JAR
+
+```bash
+cd flink-job
+mvn clean package
+```
+
+Wynikowy JAR (fat JAR) znajduje się w:
+
+- `target/flink-job-0.1.0-SNAPSHOT.jar`
+
+## Uruchomienie na działającym klastrze Flink
+
+Przez Flink CLI (na hoście z JobManagerem):
+
+```bash
+flink run -m 192.168.0.12:8081 /ścieżka/do/flink-job/target/flink-job-0.1.0-SNAPSHOT.jar
+```
+
+Opcjonalnie możesz nadpisać parametry przez argumenty:
+
+```bash
+flink run -m 192.168.0.12:8081 /ścieżka/do/flink-job/target/flink-job-0.1.0-SNAPSHOT.jar 192.168.0.12:9092 sensor-data sensor-processed
+```
+
+Alternatywnie: wgraj JAR przez Flink Web UI (`http://192.168.0.12:8081`) i uruchom job z interfejsu.
