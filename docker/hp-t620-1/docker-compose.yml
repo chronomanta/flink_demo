@@ -1,0 +1,18 @@
+services:
+  taskmanager:
+    image: flink:2.1.1-scala_2.12
+    container_name: flink-taskmanager-1
+    network_mode: host
+    restart: unless-stopped
+    command: taskmanager
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: ${CONTROL_NODE_IP}
+        jobmanager.rpc.port: 6123
+        taskmanager.bind-host: 0.0.0.0
+        taskmanager.host: ${TASKMANAGER_IP}
+        taskmanager.rpc.port: 6122
+        taskmanager.data.port: 50000
+        taskmanager.numberOfTaskSlots: 2
+        taskmanager.memory.process.size: 3g
+        metrics.internal.query-service.port: 50100-50110

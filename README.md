@@ -1,0 +1,52 @@
+# Apache Flink + Apache Kafka – IoT Stream Processing (Demo)
+
+Projekt demonstracyjny pokazujący przetwarzanie strumieniowe IoT w **Apache Flink** z użyciem **Apache Kafka** jako źródła i ujścia danych.
+
+To środowisko jest celowo proste: **bez HA, bez security hardeningu i bez komponentów produkcyjnych**. Celem jest nauka parallelism, podziału pracy operatorów i skalowania rozproszonego.
+
+## Architektura (skrót)
+
+- **Control node (`192.168.0.100` - przykład)**:
+  - Kafka 4.4.0 (single-node KRaft)
+  - Flink JobManager 2.1.1
+  - Kafka UI
+  - generator danych IoT (Python)
+- **Worker node #1 (`192.168.0.101` - przykład)**:
+  - Flink TaskManager
+- **Worker node #2 (`192.168.0.102` - przykład)**:
+  - Flink TaskManager
+
+Przepływ danych:
+
+`Generator -> Kafka(topic: sensor-data) -> Flink -> Kafka(topic: sensor-processed)`
+
+## Wymagania
+
+- Docker + Docker Compose na każdej maszynie
+- Python 3 (generator)
+- Java 17 + Maven (job Flink)
+- Sieć LAN z komunikacją między hostami (przykład: `192.168.0.100`, `192.168.0.101`, `192.168.0.102`)
+
+## Uruchamianie (etap szkieletu)
+
+> Na tym etapie nie ma jeszcze pełnej logiki generatora ani Flink joba.
+
+0. Ustaw własne adresy IP w plikach `.env` (domyślnie są tam wartości przykładowe):
+   - `docker/latte-panda/.env`
+   - `docker/hp-t620-1/.env`
+   - `docker/hp-t620-2/.env`
+
+1. **Control node (host z Kafka + JobManager)**
+   - uruchom `docker/latte-panda/docker-compose.yml`
+2. **Worker node #1 (TaskManager)**
+   - uruchom `docker/hp-t620-1/docker-compose.yml`
+3. **Worker node #2 (TaskManager)**
+   - uruchom `docker/hp-t620-2/docker-compose.yml`
+4. Generator i job Flink rozwijane będą w kolejnych etapach (`generator/`, `flink-job/`).
+
+## Dokumentacja szczegółowa
+
+- Architektura: `docs/architecture.md`
+- Plan eksperymentów: `docs/experiments.md`
+- Generator: `generator/README.md`
+- Flink job (Java/Maven): `flink-job/README.md`
