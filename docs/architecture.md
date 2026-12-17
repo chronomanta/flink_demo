@@ -31,6 +31,7 @@ To **nie jest środowisko produkcyjne**: brak HA, brak twardych zabezpieczeń i 
   - Apache Kafka 4.4.0 (single-node KRaft)
   - Flink JobManager 2.1.1
   - Kafka UI
+  - Prometheus (`http://192.168.0.100:9090`)
   - generator IoT (Python)
 - **Worker node #1 (`192.168.0.101` - przykład)**
   - Flink TaskManager
@@ -38,6 +39,23 @@ To **nie jest środowisko produkcyjne**: brak HA, brak twardych zabezpieczeń i 
   - Flink TaskManager
 
 Adresy IP w tym dokumencie są przykładowe. Ustaw właściwe wartości w plikach `.env` przed uruchomieniem.
+
+## Monitoring Flinka (Prometheus)
+
+Flink 2.1.1 używa Prometheus Reporter:
+
+- `metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory`
+- `metrics.reporter.prom.port: 9250`
+
+Endpointy metryk Flinka:
+
+- `http://192.168.0.100:9250/metrics` (JobManager)
+- `http://192.168.0.101:9250/metrics` (TaskManager #1)
+- `http://192.168.0.102:9250/metrics` (TaskManager #2)
+
+Prometheus scrape’uje wszystkie trzy endpointy i udostępnia UI na:
+
+- `http://192.168.0.100:9090`
 
 ## Topiki Kafka
 

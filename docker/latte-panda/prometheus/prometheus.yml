@@ -1,0 +1,18 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: flink
+    static_configs:
+      - targets: ["192.168.0.100:9250"]
+        labels:
+          node: control-node
+          component: jobmanager
+      - targets: ["192.168.0.101:9250"]
+        labels:
+          node: worker-node-1
+          component: taskmanager
+      - targets: ["192.168.0.102:9250"]
+        labels:
+          node: worker-node-2
+          component: taskmanager

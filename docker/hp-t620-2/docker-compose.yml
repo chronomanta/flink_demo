@@ -16,3 +16,5 @@ services:
         taskmanager.numberOfTaskSlots: 2
         taskmanager.memory.process.size: 3g
         metrics.internal.query-service.port: 50100-50110
+        metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+        metrics.reporter.prom.port: 9250

@@ -10,6 +10,7 @@ To środowisko jest celowo proste: **bez HA, bez security hardeningu i bez kompo
   - Kafka 4.4.0 (single-node KRaft)
   - Flink JobManager 2.1.1
   - Kafka UI
+  - Prometheus
   - generator danych IoT (Python)
 - **Worker node #1 (`192.168.0.101` - przykład)**:
   - Flink TaskManager
@@ -42,11 +43,32 @@ Przepływ danych:
    - uruchom `docker/hp-t620-1/docker-compose.yml`
 3. **Worker node #2 (TaskManager)**
    - uruchom `docker/hp-t620-2/docker-compose.yml`
-4. Generator i job Flink rozwijane będą w kolejnych etapach (`generator/`, `flink-job/`).
+4. Prometheus będzie dostępny na `http://192.168.0.100:9090`.
+5. Generator i job Flink uruchamiaj z modułów `generator/` i `flink-job/`.
+
+## Monitoring (Prometheus)
+
+- Flink Prometheus Reporter działa na wszystkich procesach Flink (JobManager + 2x TaskManager) na porcie `9250`.
+- Endpointy metryk:
+  - `http://192.168.0.100:9250/metrics`
+  - `http://192.168.0.101:9250/metrics`
+  - `http://192.168.0.102:9250/metrics`
+- Prometheus:
+  - UI: `http://192.168.0.100:9090`
+  - scrape interval: `5s`
+  - targety: trzy endpointy Flinka powyżej
+
+Przykładowe zapytania PromQL:
+
+- `up{job="flink"}`
+- `flink_jobmanager_numRunningJobs`
+- `flink_taskmanager_Status_JVM_CPU_Load`
+- `{job="flink", __name__=~"flink_.*"}`
 
 ## Dokumentacja szczegółowa
 
 - Architektura: `docs/architecture.md`
 - Plan eksperymentów: `docs/experiments.md`
+- Monitoring: `docs/monitoring.md`
 - Generator: `generator/README.md`
 - Flink job (Java/Maven): `flink-job/README.md`
