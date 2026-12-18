@@ -1,37 +1,25 @@
 package pl.demo.flink.processing;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.flink.api.common.functions.FlatMapFunction;
 import org.apache.flink.util.Collector;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import pl.demo.flink.model.SensorEvent;
+import lombok.extern.slf4j.Slf4j;
+import pl.demo.flink.model.SensorEvent;import pl.demo.flink.utils.JsonSerde;
 
+@Slf4j
 public class SensorEventParser implements FlatMapFunction<String, SensorEvent> {
-    private static final Logger LOG = LoggerFactory.getLogger(SensorEventParser.class);
-    private transient ObjectMapper objectMapper;
 
     @Override
-    public void flatMap(String rawJson, Collector<SensorEvent> out) {
+    public void flatMap(final String rawJson, final Collector<SensorEvent> out) {
         try {
-            SensorEvent event = getObjectMapper().readValue(rawJson, SensorEvent.class);
+            final SensorEvent event = JsonSerde.fromString(rawJson, SensorEvent.class);
             if (isValid(event)) {
                 out.collect(event);
             } else {
-                LOG.warn("Skipping invalid event: {}", rawJson);
+                log.warn("Skipping invalid event: {}", rawJson);
             }
         } catch (Exception ex) {
-            LOG.warn("Skipping malformed JSON: {}", rawJson, ex);
+            log.warn("Skipping malformed JSON: {}", rawJson, ex);
         }
-    }
-
-    private ObjectMapper getObjectMapper() {
-        if (objectMapper == null) {
-            objectMapper = new ObjectMapper()
-                    .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        }
-        return objectMapper;
     }
 
     private boolean isValid(SensorEvent event) {

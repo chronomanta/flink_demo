@@ -54,12 +54,13 @@ services:
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: "${CONTROL_NODE_IP}:9092"
 
   jobmanager:
-    image: flink:2.1.1-scala_2.12
+    image: flink:2.3.1-scala_2.12
     container_name: flink-jobmanager
     network_mode: host
     restart: unless-stopped
     command: jobmanager
     environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${CONTROL_NODE_IP}:9092
       FLINK_PROPERTIES: |
         jobmanager.bind-host: 0.0.0.0
         jobmanager.rpc.address: ${CONTROL_NODE_IP}

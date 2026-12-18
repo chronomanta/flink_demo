@@ -24,15 +24,20 @@ public class SensorStreamJob {
     private static final String DEFAULT_GROUP_ID = "flink-iot-demo";
 
     public static void main(String[] args) throws Exception {
-        String bootstrapServers = args.length > 0 ? args[0] : DEFAULT_BOOTSTRAP_SERVERS;
-        String inputTopic = args.length > 1 ? args[1] : DEFAULT_INPUT_TOPIC;
-        String outputTopic = args.length > 2 ? args[2] : DEFAULT_OUTPUT_TOPIC;
+        final String bootstrapServers = System.getenv()
+                .getOrDefault("KAFKA_BOOTSTRAP_SERVERS", DEFAULT_BOOTSTRAP_SERVERS);
+        final String inputTopic = System.getenv()
+                .getOrDefault("KAFKA_INPUT_TOPIC", DEFAULT_INPUT_TOPIC);
+        final String outputTopic = System.getenv()
+                .getOrDefault("KAFKA_OUTPUT_TOPIC", DEFAULT_OUTPUT_TOPIC);
 
-        StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
+        System.out.println("Using Kafka bootstrap servers: " + bootstrapServers);
+
+        final StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
         env.enableCheckpointing(10_000);
         env.getCheckpointConfig().setMinPauseBetweenCheckpoints(5_000);
 
-        KafkaSource<String> source = KafkaSource.<String>builder()
+        final KafkaSource<String> source = KafkaSource.<String>builder()
                 .setBootstrapServers(bootstrapServers)
                 .setTopics(inputTopic)
                 .setGroupId(DEFAULT_GROUP_ID)
@@ -41,7 +46,7 @@ public class SensorStreamJob {
                 .setValueOnlyDeserializer(new SimpleStringSchema())
                 .build();
 
-        KafkaSink<ProcessedSensorEvent> sink = KafkaSink.<ProcessedSensorEvent>builder()
+        final KafkaSink<ProcessedSensorEvent> sink = KafkaSink.<ProcessedSensorEvent>builder()
                 .setBootstrapServers(bootstrapServers)
                 .setRecordSerializer(
                         KafkaRecordSerializationSchema.<ProcessedSensorEvent>builder()
@@ -53,17 +58,17 @@ public class SensorStreamJob {
                 .setDeliveryGuarantee(DeliveryGuarantee.AT_LEAST_ONCE)
                 .build();
 
-        DataStream<String> rawEvents = env.fromSource(
+        final DataStream<String> rawEvents = env.fromSource(
                 source,
                 WatermarkStrategy.noWatermarks(),
                 "kafka-sensor-source"
         );
 
-        DataStream<SensorEvent> parsedEvents = rawEvents
+        final DataStream<SensorEvent> parsedEvents = rawEvents
                 .flatMap(new SensorEventParser())
                 .name("parse-and-validate-events");
 
-        DataStream<ProcessedSensorEvent> processedEvents = parsedEvents
+        final DataStream<ProcessedSensorEvent> processedEvents = parsedEvents
                 .keyBy(SensorEvent::sensorId)
                 .process(new SensorEventAggregator())
                 .name("stateful-sensor-aggregation");

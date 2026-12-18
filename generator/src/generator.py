@@ -76,11 +76,11 @@ class SensorState:
     pressure_velocity: float
 
 
+@dataclass
 class Stats:
-    def __init__(self) -> None:
-        self.sent_ok = 0
-        self.send_errors = 0
-        self.last_error: Optional[str] = None
+    sent_ok: int = 0
+    send_errors: int = 0
+    last_error: Optional[str] = None
 
     def on_success(self, _metadata: object) -> None:
         self.sent_ok += 1
@@ -118,7 +118,7 @@ def create_sensor_states(sensor_count: int) -> List[SensorState]:
 
 
 def update_sensor_measurements(state: SensorState) -> Dict[str, object]:
-    # Powolne dryfowanie + lekkie tłumienie, aby wartości były stabilne.
+    # Slow drift + slight damping to keep values stable.
     state.temp_velocity = clamp(
         (state.temp_velocity + random.uniform(-0.015, 0.015)) * 0.92, -0.07, 0.07
     )

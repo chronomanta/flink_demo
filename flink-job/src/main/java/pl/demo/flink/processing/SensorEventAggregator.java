@@ -1,5 +1,10 @@
 package pl.demo.flink.processing;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import org.apache.flink.api.common.state.ListState;
+import org.apache.flink.api.common.state.ListStateDescriptor;
 import org.apache.flink.api.common.state.ValueState;
 import org.apache.flink.api.common.state.ValueStateDescriptor;
 import org.apache.flink.api.common.functions.OpenContext;
@@ -9,35 +14,49 @@ import pl.demo.flink.model.ProcessedSensorEvent;
 import pl.demo.flink.model.SensorEvent;
 
 public class SensorEventAggregator extends KeyedProcessFunction<String, SensorEvent, ProcessedSensorEvent> {
-    private transient ValueState<Long> measurementCountState;
-    private transient ValueState<Double> temperatureSumState;
+    private static final int SMA_WINDOW_SIZE = 20;
+
+    private transient ListState<Double> recentTemperaturesState;
+    private transient ValueState<Double> windowTemperatureSumState;
 
     @Override
     public void open(OpenContext openContext) {
-        measurementCountState = getRuntimeContext().getState(
-                new ValueStateDescriptor<>("measurement-count", Long.class)
+        recentTemperaturesState = getRuntimeContext().getListState(
+                new ListStateDescriptor<>("recent-temperatures", Double.class)
         );
-        temperatureSumState = getRuntimeContext().getState(
-                new ValueStateDescriptor<>("temperature-sum", Double.class)
+        windowTemperatureSumState = getRuntimeContext().getState(
+                new ValueStateDescriptor<>("temperature-window-sum", Double.class)
         );
     }
 
     @Override
     public void processElement(
-            SensorEvent event,
-            KeyedProcessFunction<String, SensorEvent, ProcessedSensorEvent>.Context context,
-            Collector<ProcessedSensorEvent> out
+            final SensorEvent event,
+            final KeyedProcessFunction<String, SensorEvent, ProcessedSensorEvent>.Context context,
+            final Collector<ProcessedSensorEvent> out
     ) throws Exception {
-        Long count = measurementCountState.value();
-        Double sum = temperatureSumState.value();
-        long updatedCount = (count == null ? 0L : count) + 1L;
-        double updatedSum = (sum == null ? 0.0 : sum) + event.temperature();
+        final Deque<Double> window = new ArrayDeque<>();
+        for (Double temperature : recentTemperaturesState.get()) {
+            if (temperature != null) {
+                window.addLast(temperature);
+            }
+        }
 
-        measurementCountState.update(updatedCount);
-        temperatureSumState.update(updatedSum);
+        double windowSum = windowTemperatureSumState.value() == null ? 0.0 : windowTemperatureSumState.value();
+        final double currentTemperature = event.temperature();
 
-        double averageTemperature = updatedSum / updatedCount;
-        boolean anomaly = event.temperature() > 30.0;
+        window.addLast(currentTemperature);
+        windowSum += currentTemperature;
+
+        if (window.size() > SMA_WINDOW_SIZE) {
+            windowSum -= window.removeFirst();
+        }
+
+        recentTemperaturesState.update(new ArrayList<>(window));
+        windowTemperatureSumState.update(windowSum);
+
+        final double averageTemperature = windowSum / window.size();
+        final boolean anomaly = event.temperature() > 30.0;
 
         out.collect(new ProcessedSensorEvent(
                 event.sensorId(),
