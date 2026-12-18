@@ -32,6 +32,7 @@ To **nie jest środowisko produkcyjne**: brak HA, brak twardych zabezpieczeń i 
   - Flink JobManager 2.1.1
   - Kafka UI
   - Prometheus (`http://192.168.0.100:9090`)
+  - Grafana (`http://192.168.0.100:3000`)
   - generator IoT (Python)
 - **Worker node #1 (`192.168.0.101` - przykład)**
   - Flink TaskManager
@@ -56,6 +57,8 @@ Endpointy metryk Flinka:
 Prometheus scrape’uje wszystkie trzy endpointy i udostępnia UI na:
 
 - `http://192.168.0.100:9090`
+
+Grafana korzysta z Prometheusa przez `http://127.0.0.1:9090` i automatycznie ładuje dashboard `Flink IoT Demo – Cluster Monitoring`.
 
 ## Topiki Kafka
 

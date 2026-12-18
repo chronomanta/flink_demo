@@ -24,7 +24,9 @@ Pierwszy job demonstracyjny Apache Flink (DataStream API) dla przepływu:
 - Input topic: `sensor-data`
 - Output topic: `sensor-processed`
 - Consumer group id: `flink-iot-demo`
-- Start od najstarszego offsetu (`earliest`)
+- Przy pierwszym starcie: od najstarszego offsetu (`earliest`)
+- Przy kolejnych startach: od ostatniego offsetu zatwierdzonego przez checkpoint
+- Checkpointy: co 10 sekund; Flink commituje offsety Kafka po zakończonym checkpointcie
 - Parallelism: `2`
 
 ## Budowanie JAR

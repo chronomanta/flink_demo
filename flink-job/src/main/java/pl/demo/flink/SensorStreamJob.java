@@ -9,6 +9,7 @@ import org.apache.flink.connector.kafka.source.KafkaSource;
 import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsInitializer;
 import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
+import org.apache.kafka.clients.consumer.OffsetResetStrategy;
 import pl.demo.flink.model.ProcessedSensorEvent;
 import pl.demo.flink.model.SensorEvent;
 import pl.demo.flink.processing.ProcessedSensorEventSerializationSchema;
@@ -28,13 +29,15 @@ public class SensorStreamJob {
         String outputTopic = args.length > 2 ? args[2] : DEFAULT_OUTPUT_TOPIC;
 
         StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
-        env.setParallelism(2);
+        env.enableCheckpointing(10_000);
+        env.getCheckpointConfig().setMinPauseBetweenCheckpoints(5_000);
 
         KafkaSource<String> source = KafkaSource.<String>builder()
                 .setBootstrapServers(bootstrapServers)
                 .setTopics(inputTopic)
                 .setGroupId(DEFAULT_GROUP_ID)
-                .setStartingOffsets(OffsetsInitializer.earliest())
+                .setStartingOffsets(OffsetsInitializer.committedOffsets(OffsetResetStrategy.EARLIEST))
+                .setProperty("commit.offsets.on.checkpoint", "true")
                 .setValueOnlyDeserializer(new SimpleStringSchema())
                 .build();
 

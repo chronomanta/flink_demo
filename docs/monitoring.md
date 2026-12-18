@@ -2,7 +2,7 @@
 
 ## Zakres
 
-W środowisku demonstracyjnym działa tylko Prometheus (bez Grafany i bez Node Exportera). Celem jest zbieranie metryk z:
+W środowisku demonstracyjnym Prometheus zbiera metryki Flinka, a Grafana je wizualizuje. Node Exporter nie jest częścią tego etapu. Metryki zbierane są z:
 
 - JobManager (`192.168.0.100:9250`)
 - TaskManager #1 (`192.168.0.101:9250`)
@@ -37,15 +37,62 @@ Prometheus:
 - tryb sieci: `network_mode: host`
 - targety Flinka są wpisane jawnie (zahardkodowane IP hostów)
 
+## Grafana
+
+Grafana:
+
+- obraz: `grafana/grafana:11.6.0`
+- URL: `http://192.168.0.100:3000`
+- korzysta z trwałego wolumenu `grafana-data`
+- automatycznie używa Prometheusa: `http://127.0.0.1:9090`
+- automatycznie ładuje dashboard: `Flink IoT Demo – Cluster Monitoring`
+
+Źródła konfiguracji:
+
+- datasource: `docker/latte-panda/grafana/provisioning/datasources/prometheus.yml`
+- provider dashboardów: `docker/latte-panda/grafana/provisioning/dashboards/dashboards.yml`
+- JSON dashboardu: `docker/latte-panda/grafana/dashboards/flink-iot-demo.json`
+
+## Logowanie i hasło
+
+Przed pierwszym startem ustaw w `docker/latte-panda/.env`:
+
+```bash
+GRAFANA_ADMIN_USER=admin
+GRAFANA_ADMIN_PASSWORD=zmien-mnie
+```
+
+Przykładowe dane z repozytorium to `admin` / `change-me` i nie powinny być używane jako hasło docelowe.
+
+Po pierwszym uruchomieniu dane administratora są przechowywane w wolumenie `grafana-data`. Zmianę istniejącego hasła wykonaj w Grafanie przez profil użytkownika albo CLI:
+
+```bash
+docker exec -it grafana grafana cli admin reset-admin-password 'nowe-haslo'
+```
+
+Zmiana `GRAFANA_ADMIN_PASSWORD` w `.env` dotyczy pierwszej inicjalizacji nowego wolumenu; nie nadpisuje automatycznie hasła już zapisanego w istniejącej bazie Grafany.
+
+## Dashboard
+
+Dashboard `Flink IoT Demo – Cluster Monitoring` jest podzielony na sekcje:
+
+- **Przetwarzanie danych**: Records In/Out i przepustowość,
+- **Rozłożenie obciążenia**: porównanie TaskManagerów, aktywne taski i sloty,
+- **Pamięć JVM**: heap TaskManagerów,
+- **Dostępność infrastruktury**: `up{job="flink"}`.
+
+Domyślnie odświeża się co 5 sekund i pokazuje ostatnie 15 minut. Zmienne `Job` i `Node` pozwalają filtrować widok. Kolejne panele można dodać w UI, a następnie zapisać w dashboardzie; do trwałego przechowywania zmian w repozytorium należy wyeksportować JSON i zastąpić `flink-iot-demo.json`.
+
 ## Start i stop
 
 Na control node:
 
 ```bash
 cd docker/latte-panda
-docker compose up -d prometheus
-docker compose stop prometheus
-docker compose start prometheus
+docker compose --env-file .env up -d prometheus grafana
+docker compose restart grafana
+docker compose stop grafana
+docker compose start grafana
 ```
 
 ## Weryfikacja

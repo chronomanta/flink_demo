@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: Flink IoT Demo
+    orgId: 1
+    folder: Flink IoT Demo
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

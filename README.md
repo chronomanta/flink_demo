@@ -11,6 +11,7 @@ To środowisko jest celowo proste: **bez HA, bez security hardeningu i bez kompo
   - Flink JobManager 2.1.1
   - Kafka UI
   - Prometheus
+  - Grafana
   - generator danych IoT (Python)
 - **Worker node #1 (`192.168.0.101` - przykład)**:
   - Flink TaskManager
@@ -44,7 +45,8 @@ Przepływ danych:
 3. **Worker node #2 (TaskManager)**
    - uruchom `docker/hp-t620-2/docker-compose.yml`
 4. Prometheus będzie dostępny na `http://192.168.0.100:9090`.
-5. Generator i job Flink uruchamiaj z modułów `generator/` i `flink-job/`.
+5. Grafana będzie dostępna na `http://192.168.0.100:3000`.
+6. Generator i job Flink uruchamiaj z modułów `generator/` i `flink-job/`.
 
 ## Monitoring (Prometheus)
 
@@ -57,6 +59,11 @@ Przepływ danych:
   - UI: `http://192.168.0.100:9090`
   - scrape interval: `5s`
   - targety: trzy endpointy Flinka powyżej
+- Grafana:
+  - UI: `http://192.168.0.100:3000`
+  - automatycznie provisionowane źródło Prometheus (`http://127.0.0.1:9090`)
+  - dashboard: `Flink IoT Demo – Cluster Monitoring`
+  - login startowy: `admin` / `change-me` (zmień w `docker/latte-panda/.env` przed pierwszym uruchomieniem)
 
 Przykładowe zapytania PromQL:
 
