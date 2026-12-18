@@ -18,7 +18,7 @@ import pl.demo.flink.processing.SensorEventParser;
 import pl.demo.flink.processing.SensorIdKeySerializationSchema;
 
 public class SensorStreamJob {
-    private static final String DEFAULT_BOOTSTRAP_SERVERS = "192.168.0.12:9092";
+    private static final String DEFAULT_BOOTSTRAP_SERVERS = "192.168.0.100:9092";
     private static final String DEFAULT_INPUT_TOPIC = "sensor-data";
     private static final String DEFAULT_OUTPUT_TOPIC = "sensor-processed";
     private static final String DEFAULT_GROUP_ID = "flink-iot-demo";

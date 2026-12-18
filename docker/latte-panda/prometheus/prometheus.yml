@@ -16,3 +16,14 @@ scrape_configs:
         labels:
           node: worker-node-2
           component: taskmanager
+  - job_name: node
+    static_configs:
+      - targets: ["192.168.0.100:9100"]
+        labels:
+          node: control-node
+      - targets: ["192.168.0.101:9100"]
+        labels:
+          node: worker-node-1
+      - targets: ["192.168.0.102:9100"]
+        labels:
+          node: worker-node-2

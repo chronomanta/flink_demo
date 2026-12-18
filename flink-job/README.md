@@ -20,7 +20,7 @@ Pierwszy job demonstracyjny Apache Flink (DataStream API) dla przepływu:
 
 ## Domyślna konfiguracja
 
-- Kafka broker: `192.168.0.12:9092`
+- Kafka broker: `192.168.0.100:9092`
 - Input topic: `sensor-data`
 - Output topic: `sensor-processed`
 - Consumer group id: `flink-iot-demo`
@@ -45,13 +45,13 @@ Wynikowy JAR (fat JAR) znajduje się w:
 Przez Flink CLI (na hoście z JobManagerem):
 
 ```bash
-flink run -m 192.168.0.12:8081 /ścieżka/do/flink-job/target/flink-job-0.1.0-SNAPSHOT.jar
+flink run -m 192.168.0.100:8081 /ścieżka/do/flink-job/target/flink-job-0.1.0-SNAPSHOT.jar
 ```
 
 Opcjonalnie możesz nadpisać parametry przez argumenty:
 
 ```bash
-flink run -m 192.168.0.12:8081 /ścieżka/do/flink-job/target/flink-job-0.1.0-SNAPSHOT.jar 192.168.0.12:9092 sensor-data sensor-processed
+flink run -m 192.168.0.100:8081 /ścieżka/do/flink-job/target/flink-job-0.1.0-SNAPSHOT.jar 192.168.0.100:9092 sensor-data sensor-processed
 ```
 
-Alternatywnie: wgraj JAR przez Flink Web UI (`http://192.168.0.12:8081`) i uruchom job z interfejsu.
+Alternatywnie: wgraj JAR przez Flink Web UI (`http://192.168.0.100:8081`) i uruchom job z interfejsu.

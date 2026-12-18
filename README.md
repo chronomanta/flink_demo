@@ -6,17 +6,20 @@ To środowisko jest celowo proste: **bez HA, bez security hardeningu i bez kompo
 
 ## Architektura (skrót)
 
-- **Control node (`192.168.0.100` - przykład)**:
+- **Control node (`192.168.0.100`)**:
   - Kafka 4.4.0 (single-node KRaft)
   - Flink JobManager 2.1.1
   - Kafka UI
   - Prometheus
   - Grafana
+  - Node Exporter
   - generator danych IoT (Python)
-- **Worker node #1 (`192.168.0.101` - przykład)**:
+- **Worker node #1 (`192.168.0.101`)**:
   - Flink TaskManager
-- **Worker node #2 (`192.168.0.102` - przykład)**:
+  - Node Exporter
+- **Worker node #2 (`192.168.0.102`)**:
   - Flink TaskManager
+  - Node Exporter
 
 Przepływ danych:
 
@@ -27,7 +30,7 @@ Przepływ danych:
 - Docker + Docker Compose na każdej maszynie
 - Python 3 (generator)
 - Java 17 + Maven (job Flink)
-- Sieć LAN z komunikacją między hostami (przykład: `192.168.0.100`, `192.168.0.101`, `192.168.0.102`)
+- Sieć LAN z komunikacją między hostami (`192.168.0.100`, `192.168.0.101`, `192.168.0.102`)
 
 ## Uruchamianie (etap szkieletu)
 
@@ -55,10 +58,14 @@ Przepływ danych:
   - `http://192.168.0.100:9250/metrics`
   - `http://192.168.0.101:9250/metrics`
   - `http://192.168.0.102:9250/metrics`
+- Node Exporter działa na wszystkich hostach na porcie `9100`:
+  - `http://192.168.0.100:9100/metrics`
+  - `http://192.168.0.101:9100/metrics`
+  - `http://192.168.0.102:9100/metrics`
 - Prometheus:
   - UI: `http://192.168.0.100:9090`
   - scrape interval: `5s`
-  - targety: trzy endpointy Flinka powyżej
+  - targety: 3 endpointy Flinka + 3 endpointy Node Exportera
 - Grafana:
   - UI: `http://192.168.0.100:3000`
   - automatycznie provisionowane źródło Prometheus (`http://127.0.0.1:9090`)

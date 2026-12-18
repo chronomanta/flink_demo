@@ -1,122 +1,134 @@
-# Monitoring Flinka w Prometheus
+# Monitoring Flinka i hostów (Prometheus + Grafana + Node Exporter)
 
 ## Zakres
 
-W środowisku demonstracyjnym Prometheus zbiera metryki Flinka, a Grafana je wizualizuje. Node Exporter nie jest częścią tego etapu. Metryki zbierane są z:
+Monitoring obejmuje:
 
-- JobManager (`192.168.0.100:9250`)
-- TaskManager #1 (`192.168.0.101:9250`)
-- TaskManager #2 (`192.168.0.102:9250`)
+- metryki Flinka z portu `9250` (JobManager + 2x TaskManager),
+- metryki systemowe hostów z Node Exporter (`9100`) na wszystkich trzech komputerach,
+- wizualizację w Grafanie.
 
-## Flink Prometheus Reporter
+## Endpointy
 
-Na wszystkich procesach Flink ustawiono:
+### Flink metrics
 
-```yaml
-metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
-metrics.reporter.prom.port: 9250
-```
+- `http://192.168.0.100:9250/metrics` (JobManager)
+- `http://192.168.0.101:9250/metrics` (TaskManager #1)
+- `http://192.168.0.102:9250/metrics` (TaskManager #2)
 
-W obrazie `flink:2.1.1-scala_2.12` plugin jest dostępny natywnie:
+### Node Exporter metrics
 
-- `/opt/flink/plugins/metrics-prometheus/flink-metrics-prometheus-2.1.1.jar`
+- `http://192.168.0.100:9100/metrics`
+- `http://192.168.0.101:9100/metrics`
+- `http://192.168.0.102:9100/metrics`
 
-## Konfiguracja Prometheusa
+### UI
 
-Pliki:
+- Prometheus: `http://192.168.0.100:9090`
+- Grafana: `http://192.168.0.100:3000`
 
-- Compose: `docker/latte-panda/docker-compose.yml`
-- Konfiguracja scrape: `docker/latte-panda/prometheus/prometheus.yml`
-- W kontenerze konfiguracja jest montowana jako `/config/prometheus.yml`.
+## Konfiguracja usług
 
-Prometheus:
+### Prometheus
 
 - obraz: `prom/prometheus:v2.55.1`
-- URL: `http://192.168.0.100:9090`
+- konfiguracja: `docker/latte-panda/prometheus/prometheus.yml`
 - scrape interval: `5s`
-- tryb sieci: `network_mode: host`
-- targety Flinka są wpisane jawnie (zahardkodowane IP hostów)
+- joby:
+  - `flink` (3 targety),
+  - `node` (3 targety, etykieta `node`).
 
-## Grafana
+### Node Exporter
 
-Grafana:
+- obraz: `prom/node-exporter:v1.8.2`
+- uruchamiany na wszystkich hostach (`network_mode: host`, `restart: unless-stopped`)
+- port: `9100`
+- montowania hosta:
+  - `/proc:/host/proc:ro`
+  - `/sys:/host/sys:ro`
+  - `/:/rootfs:ro,rslave`
+- argumenty:
+  - `--path.procfs=/host/proc`
+  - `--path.sysfs=/host/sys`
+  - `--path.rootfs=/rootfs`
+
+### Grafana
 
 - obraz: `grafana/grafana:11.6.0`
-- URL: `http://192.168.0.100:3000`
-- korzysta z trwałego wolumenu `grafana-data`
-- automatycznie używa Prometheusa: `http://127.0.0.1:9090`
-- automatycznie ładuje dashboard: `Flink IoT Demo – Cluster Monitoring`
+- datasource (provisioning): Prometheus `http://127.0.0.1:9090`
+- dashboard: `Flink IoT Demo – Cluster Monitoring`
 
-Źródła konfiguracji:
+## Sekcje dashboardu
 
-- datasource: `docker/latte-panda/grafana/provisioning/datasources/prometheus.yml`
-- provider dashboardów: `docker/latte-panda/grafana/provisioning/dashboards/dashboards.yml`
-- JSON dashboardu: `docker/latte-panda/grafana/dashboards/flink-iot-demo.json`
-
-## Logowanie i hasło
-
-Przed pierwszym startem ustaw w `docker/latte-panda/.env`:
-
-```bash
-GRAFANA_ADMIN_USER=admin
-GRAFANA_ADMIN_PASSWORD=zmien-mnie
-```
-
-Przykładowe dane z repozytorium to `admin` / `change-me` i nie powinny być używane jako hasło docelowe.
-
-Po pierwszym uruchomieniu dane administratora są przechowywane w wolumenie `grafana-data`. Zmianę istniejącego hasła wykonaj w Grafanie przez profil użytkownika albo CLI:
-
-```bash
-docker exec -it grafana grafana cli admin reset-admin-password 'nowe-haslo'
-```
-
-Zmiana `GRAFANA_ADMIN_PASSWORD` w `.env` dotyczy pierwszej inicjalizacji nowego wolumenu; nie nadpisuje automatycznie hasła już zapisanego w istniejącej bazie Grafany.
-
-## Dashboard
-
-Dashboard `Flink IoT Demo – Cluster Monitoring` jest podzielony na sekcje:
-
-- **Przetwarzanie danych**: Records In/Out i przepustowość,
-- **Rozłożenie obciążenia**: porównanie TaskManagerów, aktywne taski i sloty,
-- **Pamięć JVM**: heap TaskManagerów,
-- **Dostępność infrastruktury**: `up{job="flink"}`.
-
-Domyślnie odświeża się co 5 sekund i pokazuje ostatnie 15 minut. Zmienne `Job` i `Node` pozwalają filtrować widok. Kolejne panele można dodać w UI, a następnie zapisać w dashboardzie; do trwałego przechowywania zmian w repozytorium należy wyeksportować JSON i zastąpić `flink-iot-demo.json`.
+- **A – Przetwarzanie danych**: Records In/Out i throughput Flinka.
+- **B – Rozłożenie obciążenia**: throughput, aktywne subtaski, sloty, backpressure i busy time.
+- **C – Pamięć JVM**: heap TaskManagerów.
+- **D – Dostępność infrastruktury**: `up{job="flink"}`.
+- **E – Monitoring sprzętowy**:
+  - CPU Usage [%],
+  - CPU Usage per Core,
+  - RAM Usage [%],
+  - RAM Used [GiB],
+  - Disk Usage [%],
+  - Disk I/O [MiB/s],
+  - System Load (1/5/15),
+  - Host Availability (`up{job="node"}`),
+  - panel korelacyjny `CPU vs Records In (TaskManager nodes)`.
 
 ## Start i stop
 
-Na control node:
+### Control node (`192.168.0.100`)
 
 ```bash
 cd docker/latte-panda
-docker compose --env-file .env up -d prometheus grafana
-docker compose restart grafana
-docker compose stop grafana
-docker compose start grafana
+docker compose --env-file .env up -d prometheus grafana node-exporter
+docker compose restart prometheus grafana
+```
+
+### Worker node #1 (`192.168.0.101`)
+
+```bash
+cd docker/hp-t620-1
+docker compose --env-file .env up -d taskmanager node-exporter
+```
+
+### Worker node #2 (`192.168.0.102`)
+
+```bash
+cd docker/hp-t620-2
+docker compose --env-file .env up -d taskmanager node-exporter
+```
+
+Stop:
+
+```bash
+docker compose stop node-exporter
 ```
 
 ## Weryfikacja
 
-1. Endpointy metryk Flinka:
+1. Endpointy Node Exporter:
 
 ```bash
-curl -s http://192.168.0.100:9250/metrics | head
-curl -s http://192.168.0.101:9250/metrics | head
-curl -s http://192.168.0.102:9250/metrics | head
+curl -s http://192.168.0.100:9100/metrics | head
+curl -s http://192.168.0.101:9100/metrics | head
+curl -s http://192.168.0.102:9100/metrics | head
 ```
 
-2. Status targetów w Prometheus:
+2. Status targetów:
 
 - `http://192.168.0.100:9090/targets`
-- wszystkie trzy endpointy powinny mieć status `UP`.
+- oczekiwane: 6 targetów `UP` (`3x flink` + `3x node`).
 
 3. Przykładowe zapytania PromQL:
 
-- `up{job="flink"}`
-- `flink_jobmanager_numRunningJobs`
-- `flink_taskmanager_Status_JVM_CPU_Load`
-- `{job="flink", __name__=~"flink_.*"}`
+- `up{job="node"}`
+- `100 * (1 - avg by (node) (rate(node_cpu_seconds_total{job="node",mode="idle"}[1m])))`
+- `100 * (1 - (node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"}))`
+- `sum(rate(flink_taskmanager_job_task_numRecordsIn[1m]))`
 
-4. Po uruchomieniu joba Flinka:
+4. W Grafanie:
 
-- sprawdź, czy metryki job/taskmanager rosną i aktualizują się co scrape (`5s`).
+- otwórz `Flink IoT Demo – Cluster Monitoring`,
+- uruchom generator + job Flinka,
+- sprawdź, czy sekcje B i E aktualizują się co `5s`.
