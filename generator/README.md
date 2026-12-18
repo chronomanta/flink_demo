@@ -1,15 +1,15 @@
-# Generator danych IoT (Python)
+# IoT Data Generator (Python)
 
-Generator publikuje dane IoT do Kafka topic `sensor-data` używając `sensor_id` jako klucza wiadomości, co stabilizuje przypisanie czujnika do tej samej partycji.
+The generator publishes IoT data to Kafka topic `sensor-data` and uses `sensor_id` as the message key, which keeps each sensor consistently mapped to the same partition.
 
-## Co generuje
+## What It Generates
 
-- domyślnie 20 czujników,
-- 5 budynków i różne pomieszczenia,
-- pomiary: temperatura, wilgotność, ciśnienie,
-- realistyczny, stopniowy dryf wartości + sporadyczne anomalie.
+- 20 sensors by default,
+- 5 buildings and multiple rooms,
+- measurements: temperature, humidity, pressure,
+- realistic gradual drift with occasional anomalies.
 
-Format wiadomości JSON:
+JSON message fields:
 
 - `sensor_id`
 - `building_id`
@@ -19,13 +19,13 @@ Format wiadomości JSON:
 - `humidity`
 - `pressure`
 
-## Wymagania
+## Requirements
 
 - Python 3
-- działająca Kafka
-- zależność z `requirements.txt`
+- running Kafka broker
+- dependency from `requirements.txt`
 
-## Instalacja
+## Installation
 
 ```bash
 cd generator
@@ -33,7 +33,7 @@ cd generator
 source .venv/bin/activate
 ```
 
-Alternatywnie ręcznie:
+Manual alternative:
 
 ```bash
 cd generator
@@ -42,21 +42,21 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-## Konfiguracja i parametry CLI
+## Configuration and CLI Parameters
 
 ```bash
 python src/generator.py --help
 ```
 
-Parametry:
+Parameters:
 
-- `--rate` – docelowa liczba wiadomości/s (domyślnie `10`)
-- `--sensors` – liczba czujników (domyślnie `20`)
-- `--duration` – czas działania w sekundach, `0` = bez limitu (domyślnie `0`)
-- `--bootstrap-servers` – adres Kafki (domyślnie `192.168.0.100:9092`)
-- `--topic` – nazwa topicu (domyślnie `sensor-data`)
+- `--rate` - target messages per second (default `10`)
+- `--sensors` - number of sensors (default `20`)
+- `--duration` - run time in seconds, `0` = unlimited (default `0`)
+- `--bootstrap-servers` - Kafka address (default `192.168.0.100:9092`)
+- `--topic` - topic name (default `sensor-data`)
 
-## Uruchamianie
+## Running
 
 ```bash
 python src/generator.py
@@ -64,23 +64,23 @@ python src/generator.py --rate 100 --sensors 20 --duration 300
 python src/generator.py --rate 500 --sensors 50 --duration 60
 ```
 
-Przykład z własnym adresem Kafki:
+Example with a custom Kafka endpoint:
 
 ```bash
 python src/generator.py --bootstrap-servers 192.168.0.100:9092
 ```
 
-## Zachowanie w trakcie pracy
+## Runtime Behavior
 
-- generator raportuje co kilka sekund:
-  - liczbę poprawnie wysłanych wiadomości,
-  - bieżącą przepustowość (`msg/s`),
-  - liczbę błędów wysyłki.
-- `Ctrl+C` zatrzymuje generator w kontrolowany sposób (flush + close producenta).
+- the generator reports every few seconds:
+  - successfully sent messages,
+  - current throughput (`msg/s`),
+  - send error count.
+- `Ctrl+C` stops the generator gracefully (producer flush + close).
 
-## Rozwiązywanie problemów
+## Troubleshooting
 
-Jeśli generator nie wysyła danych mimo poprawnego `--bootstrap-servers`, sprawdź konfigurację Kafka `KAFKA_ADVERTISED_LISTENERS`.
-Broker może zwracać klientowi inny adres niż bootstrap (np. przykładowy adres z `.env`), co blokuje wysyłkę.
+If messages are not delivered despite a correct `--bootstrap-servers` value, check Kafka `KAFKA_ADVERTISED_LISTENERS`.
+The broker may return a different address than the bootstrap endpoint (for example a sample `.env` address), which blocks delivery.
 
-Generator wykonuje na starcie krótki test dostarczenia wiadomości. Jeśli zakończy się błędem, program przerwie pracę od razu z komunikatem diagnostycznym zamiast zawieszać się na timeoutach.
+At startup the generator performs a short delivery test. If it fails, the process exits immediately with a diagnostic message instead of hanging on long send timeouts.

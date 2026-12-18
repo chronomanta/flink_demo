@@ -1,14 +1,14 @@
-# Monitoring Flinka i hostów (Prometheus + Grafana + Node Exporter)
+# Flink and Host Monitoring (Prometheus + Grafana + Node Exporter)
 
-## Zakres
+## Scope
 
-Monitoring obejmuje:
+Monitoring includes:
 
-- metryki Flinka z portu `9250` (JobManager + 2x TaskManager),
-- metryki systemowe hostów z Node Exporter (`9100`) na wszystkich trzech komputerach,
-- wizualizację w Grafanie.
+- Flink metrics from port `9250` (JobManager + 2x TaskManager),
+- host system metrics from Node Exporter (`9100`) on all three machines,
+- visualization in Grafana.
 
-## Endpointy
+## Endpoints
 
 ### Flink metrics
 
@@ -27,55 +27,55 @@ Monitoring obejmuje:
 - Prometheus: `http://192.168.0.100:9090`
 - Grafana: `http://192.168.0.100:3000`
 
-## Konfiguracja usług
+## Service Configuration
 
 ### Prometheus
 
-- obraz: `prom/prometheus:v2.55.1`
-- konfiguracja: `docker/latte-panda/prometheus/prometheus.yml`
+- image: `prom/prometheus:v2.55.1`
+- config: `docker/latte-panda/prometheus/prometheus.yml`
 - scrape interval: `5s`
-- joby:
-  - `flink` (3 targety),
-  - `node` (3 targety, etykieta `node`).
+- jobs:
+  - `flink` (3 targets),
+  - `node` (3 targets, `node` label).
 
 ### Node Exporter
 
-- obraz: `prom/node-exporter:v1.8.2`
-- uruchamiany na wszystkich hostach (`network_mode: host`, `restart: unless-stopped`)
+- image: `prom/node-exporter:v1.8.2`
+- runs on all hosts (`network_mode: host`, `restart: unless-stopped`)
 - port: `9100`
-- montowania hosta:
+- host mounts:
   - `/proc:/host/proc:ro`
   - `/sys:/host/sys:ro`
   - `/:/rootfs:ro,rslave`
-- argumenty:
+- arguments:
   - `--path.procfs=/host/proc`
   - `--path.sysfs=/host/sys`
   - `--path.rootfs=/rootfs`
 
 ### Grafana
 
-- obraz: `grafana/grafana:11.6.0`
+- image: `grafana/grafana:11.6.0`
 - datasource (provisioning): Prometheus `http://127.0.0.1:9090`
 - dashboard: `Flink IoT Demo – Cluster Monitoring`
 
-## Sekcje dashboardu
+## Dashboard Sections
 
-- **A – Przetwarzanie danych**: Records In/Out i throughput Flinka.
-- **B – Rozłożenie obciążenia**: throughput, aktywne subtaski, sloty, backpressure i busy time.
-- **C – Pamięć JVM**: heap TaskManagerów.
-- **D – Dostępność infrastruktury**: `up{job="flink"}`.
-- **E – Monitoring sprzętowy**:
+- **A – Data Processing**: Flink Records In/Out and throughput.
+- **B – Load Distribution**: throughput, active subtasks, slots, backpressure, and busy time.
+- **C – JVM Memory**: TaskManager heap usage.
+- **D – Infrastructure Availability**: `up{job="flink"}`.
+- **E – Hardware Monitoring**:
   - CPU Usage [%],
   - CPU Usage per Core,
   - RAM Usage [%],
   - RAM Used [GiB],
-  - Disk Usage [%],
+  - Network Throughput [MiB/s],
   - Disk I/O [MiB/s],
   - System Load (1/5/15),
   - Host Availability (`up{job="node"}`),
-  - panel korelacyjny `CPU vs Records In (TaskManager nodes)`.
+  - correlation panel `CPU vs Records In (TaskManager nodes)`.
 
-## Start i stop
+## Start and Stop
 
 ### Control node (`192.168.0.100`)
 
@@ -105,9 +105,9 @@ Stop:
 docker compose stop node-exporter
 ```
 
-## Weryfikacja
+## Verification
 
-1. Endpointy Node Exporter:
+1. Node Exporter endpoints:
 
 ```bash
 curl -s http://192.168.0.100:9100/metrics | head
@@ -115,20 +115,20 @@ curl -s http://192.168.0.101:9100/metrics | head
 curl -s http://192.168.0.102:9100/metrics | head
 ```
 
-2. Status targetów:
+2. Target status:
 
 - `http://192.168.0.100:9090/targets`
-- oczekiwane: 6 targetów `UP` (`3x flink` + `3x node`).
+- expected: 6 targets `UP` (`3x flink` + `3x node`).
 
-3. Przykładowe zapytania PromQL:
+3. Example PromQL queries:
 
 - `up{job="node"}`
 - `100 * (1 - avg by (node) (rate(node_cpu_seconds_total{job="node",mode="idle"}[1m])))`
 - `100 * (1 - (node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"}))`
 - `sum(rate(flink_taskmanager_job_task_numRecordsIn[1m]))`
 
-4. W Grafanie:
+4. In Grafana:
 
-- otwórz `Flink IoT Demo – Cluster Monitoring`,
-- uruchom generator + job Flinka,
-- sprawdź, czy sekcje B i E aktualizują się co `5s`.
+- open `Flink IoT Demo – Cluster Monitoring`,
+- run the generator + Flink job,
+- verify that sections B and E refresh every `5s`.

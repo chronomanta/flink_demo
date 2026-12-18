@@ -18,7 +18,7 @@
       },
       "id": 1,
       "panels": [],
-      "title": "A – Przetwarzanie danych",
+      "title": "A – Data Processing",
       "type": "row"
     },
     {
@@ -78,7 +78,7 @@
           "refId": "A"
         }
       ],
-      "title": "Łącznie Records In / s",
+      "title": "Total Records In / s",
       "type": "stat"
     },
     {
@@ -138,7 +138,7 @@
           "refId": "A"
         }
       ],
-      "title": "Łącznie Records Out / s",
+      "title": "Total Records Out / s",
       "type": "stat"
     },
     {
@@ -242,7 +242,7 @@
           "refId": "A"
         }
       ],
-      "title": "Records In / s według TaskManagera",
+      "title": "Records In / s by TaskManager",
       "type": "timeseries"
     },
     {
@@ -255,7 +255,7 @@
       },
       "id": 6,
       "panels": [],
-      "title": "B – Rozłożenie obciążenia",
+      "title": "B – Load Distribution",
       "type": "row"
     },
     {
@@ -304,7 +304,7 @@
           "refId": "A"
         }
       ],
-      "title": "Przepustowość TaskManagerów",
+      "title": "TaskManager Throughput",
       "type": "timeseries"
     },
     {
@@ -353,9 +353,9 @@
           "refId": "A"
         }
       ],
-      "title": "Aktywne subtaski per node",
+      "title": "Active Subtasks per Node",
       "type": "timeseries",
-      "description": "Liczba subtasków, które faktycznie przetwarzały dane w ostatniej minucie (rate(numRecordsIn[1m]) > 0). Nie jest to liczba wszystkich uruchomionych subtasków."
+      "description": "Number of subtasks that actually processed data within the last minute (rate(numRecordsIn[1m]) > 0). This is not the count of all running subtasks."
     },
     {
       "datasource": {
@@ -398,26 +398,26 @@
         {
           "editorMode": "code",
           "expr": "flink_jobmanager_taskSlotsAvailable",
-          "legendFormat": "Dostępne",
+          "legendFormat": "Available",
           "range": true,
           "refId": "A"
         },
         {
           "editorMode": "code",
           "expr": "flink_jobmanager_taskSlotsTotal - flink_jobmanager_taskSlotsAvailable",
-          "legendFormat": "Zajęte",
+          "legendFormat": "Occupied",
           "range": true,
           "refId": "B"
         },
         {
           "editorMode": "code",
           "expr": "flink_jobmanager_taskSlotsTotal",
-          "legendFormat": "Łącznie",
+          "legendFormat": "Total",
           "range": true,
           "refId": "C"
         }
       ],
-      "title": "Sloty klastra",
+      "title": "Cluster Slots",
       "type": "timeseries"
     },
     {
@@ -425,7 +425,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Procent czasu w ostatniej sekundzie, gdy operator był pod backpressure (ms/s przeliczone na %).",
+      "description": "Percentage of time in the last second when an operator was backpressured (ms/s converted to %).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -469,7 +469,7 @@
           "refId": "A"
         }
       ],
-      "title": "Backpressure [%] per node i task",
+      "title": "Backpressure [%] per Node and Task",
       "type": "timeseries"
     },
     {
@@ -477,7 +477,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Procent czasu w ostatniej sekundzie, gdy operator aktywnie wykonywał pracę (ms/s przeliczone na %).",
+      "description": "Percentage of time in the last second when an operator was actively working (ms/s converted to %).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -521,7 +521,7 @@
           "refId": "A"
         }
       ],
-      "title": "Busy Time [%] per node i task",
+      "title": "Busy Time [%] per Node and Task",
       "type": "timeseries"
     },
     {
@@ -534,7 +534,7 @@
       },
       "id": 10,
       "panels": [],
-      "title": "C – Pamięć JVM",
+      "title": "C – JVM Memory",
       "type": "row"
     },
     {
@@ -590,7 +590,7 @@
           "refId": "B"
         }
       ],
-      "title": "Heap TaskManagerów",
+      "title": "TaskManager Heap",
       "type": "timeseries"
     },
     {
@@ -657,7 +657,7 @@
           "refId": "A"
         }
       ],
-      "title": "Wykorzystanie heap TaskManagerów",
+      "title": "TaskManager Heap Usage [%]",
       "type": "stat"
     },
     {
@@ -670,7 +670,7 @@
       },
       "id": 13,
       "panels": [],
-      "title": "D – Dostępność infrastruktury",
+      "title": "D – Infrastructure Availability",
       "type": "row"
     },
     {
@@ -747,7 +747,7 @@
           "refId": "A"
         }
       ],
-      "title": "Endpointy Flink – JobManager i TaskManagery",
+      "title": "Flink Endpoints – JobManager and TaskManagers",
       "type": "stat"
     },
     {
@@ -760,7 +760,7 @@
       },
       "id": 17,
       "panels": [],
-      "title": "E – Monitoring sprzętowy",
+      "title": "E – Hardware Monitoring",
       "type": "row"
     },
     {
@@ -975,9 +975,8 @@
           "color": {
             "mode": "palette-classic"
           },
-          "unit": "percent",
+          "unit": "none",
           "min": 0,
-          "max": 100,
           "decimals": 1
         },
         "overrides": []
@@ -1006,14 +1005,22 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "100 * ( 1 - node_filesystem_avail_bytes{job=\"node\",node=~\"$node\",fstype!~\"tmpfs|devtmpfs|overlay|squashfs\",mountpoint!~\"/run($|/)|/var/lib/docker($|/)|/var/lib/containerd($|/)|/snap($|/)\"} / node_filesystem_size_bytes{job=\"node\",node=~\"$node\",fstype!~\"tmpfs|devtmpfs|overlay|squashfs\",mountpoint!~\"/run($|/)|/var/lib/docker($|/)|/var/lib/containerd($|/)|/snap($|/)\"} )",
-          "legendFormat": "{{node}} {{mountpoint}}",
+          "expr": "sum by (node) ( rate(node_network_receive_bytes_total{job=\"node\",node=~\"$node\",device!~\"lo|docker.*|veth.*|br.*\"}[1m]) ) / 1024^2",
+          "legendFormat": "{{node}} RX",
           "range": true,
           "refId": "A"
+        },
+        {
+          "editorMode": "code",
+          "expr": "sum by (node) ( rate(node_network_transmit_bytes_total{job=\"node\",node=~\"$node\",device!~\"lo|docker.*|veth.*|br.*\"}[1m]) ) / 1024^2",
+          "legendFormat": "{{node}} TX",
+          "range": true,
+          "refId": "B"
         }
       ],
-      "title": "Disk Usage [%] by mountpoint",
-      "type": "timeseries"
+      "title": "Network Throughput [MiB/s]",
+      "type": "timeseries",
+      "description": "Host network receive/transmit throughput aggregated by node (container/loopback interfaces excluded)."
     },
     {
       "datasource": {

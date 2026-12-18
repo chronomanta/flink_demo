@@ -18,6 +18,7 @@ DEFAULT_SENSORS = 20
 DEFAULT_RATE = 10.0
 DEFAULT_DURATION = 0
 REPORT_INTERVAL_SECONDS = 5.0
+MAX_CATCH_UP_SECONDS = 1.0
 
 
 def parse_args() -> argparse.Namespace:
@@ -259,6 +260,7 @@ def run_generator(args: argparse.Namespace) -> int:
     start_ts = time.monotonic()
     next_report_ts = start_ts + REPORT_INTERVAL_SECONDS
     next_emit_ts = start_ts
+    end_ts = start_ts + args.duration if args.duration > 0 else None
     emit_interval = 1.0 / args.rate
     sent_attempts = 0
     last_report_ok = 0
@@ -274,33 +276,47 @@ def run_generator(args: argparse.Namespace) -> int:
         while not stop_requested:
             now = time.monotonic()
             elapsed = now - start_ts
-            if args.duration > 0 and elapsed >= args.duration:
+            if end_ts is not None and now >= end_ts:
                 print("Duration reached. Stopping...", flush=True)
                 break
 
-            while now >= next_emit_ts and not stop_requested:
-                state = states[sensor_index]
-                message = update_sensor_measurements(state)
+            if now >= next_emit_ts and not stop_requested:
+                due_messages = int((now - next_emit_ts) / emit_interval) + 1
+                max_batch = max(1, int(args.rate * MAX_CATCH_UP_SECONDS))
+                batch_size = min(due_messages, max_batch)
 
-                try:
-                    future = producer.send(
-                        args.topic,
-                        key=state.sensor_id.encode("utf-8"),
-                        value=message,
-                    )
-                    sent_attempts += 1
-                    future.add_callback(stats.on_success)
-                    future.add_errback(stats.on_error)
-                except KafkaError as exc:
-                    stats.on_error(exc)
-                    print(f"Send error: {exc}", file=sys.stderr, flush=True)
-                except Exception as exc:
-                    stats.on_error(exc)
-                    print(f"Unexpected send error: {exc}", file=sys.stderr, flush=True)
+                if due_messages > max_batch:
+                    next_emit_ts = now
 
-                sensor_index = (sensor_index + 1) % len(states)
-                next_emit_ts += emit_interval
+                for _ in range(batch_size):
+                    now = time.monotonic()
+                    if stop_requested or (end_ts is not None and now >= end_ts):
+                        break
+
+                    state = states[sensor_index]
+                    message = update_sensor_measurements(state)
+
+                    try:
+                        future = producer.send(
+                            args.topic,
+                            key=state.sensor_id.encode("utf-8"),
+                            value=message,
+                        )
+                        sent_attempts += 1
+                        future.add_callback(stats.on_success)
+                        future.add_errback(stats.on_error)
+                    except KafkaError as exc:
+                        stats.on_error(exc)
+                        print(f"Send error: {exc}", file=sys.stderr, flush=True)
+                    except Exception as exc:
+                        stats.on_error(exc)
+                        print(f"Unexpected send error: {exc}", file=sys.stderr, flush=True)
+
+                    sensor_index = (sensor_index + 1) % len(states)
+                    next_emit_ts += emit_interval
+
                 now = time.monotonic()
+                elapsed = now - start_ts
 
             if now >= next_report_ts:
                 report_delta = max(now - last_report_ts, 1e-9)
@@ -318,6 +334,10 @@ def run_generator(args: argparse.Namespace) -> int:
             sleep_for = min(max(next_emit_ts - time.monotonic(), 0.0), 0.2)
             if sleep_for > 0:
                 time.sleep(sleep_for)
+
+            if end_ts is not None and time.monotonic() >= end_ts:
+                print("Duration reached. Stopping...", flush=True)
+                break
     finally:
         safe_close_producer(producer, stats)
 

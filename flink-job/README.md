@@ -1,57 +1,57 @@
 # Flink Job (Java + Maven)
 
-Pierwszy job demonstracyjny Apache Flink (DataStream API) dla przepływu:
+First Apache Flink demo job (DataStream API) for the pipeline:
 
 `sensor-data (Kafka) -> Flink -> sensor-processed (Kafka)`
 
-## Co robi job
+## What the Job Does
 
-- czyta JSON z Kafka topic `sensor-data` przez `KafkaSource`,
-- parsuje i waliduje rekordy (`SensorEvent`),
-- pomija błędne rekordy i loguje ostrzeżenia,
-- grupuje dane po `sensor_id` (`keyBy`),
-- przetwarza stanowo per czujnik (`ValueState`):
-  - liczba pomiarów,
-  - suma temperatur,
-  - średnia temperatura,
-  - detekcja anomalii (`temperature > 30°C`),
-- zapisuje wynik JSON do topic `sensor-processed` przez `KafkaSink` (AT_LEAST_ONCE),
-- używa `sensor_id` jako klucza rekordu wyjściowego Kafka.
+- reads JSON from Kafka topic `sensor-data` via `KafkaSource`,
+- parses and validates records (`SensorEvent`),
+- skips invalid records and logs warnings,
+- groups data by `sensor_id` (`keyBy`),
+- performs stateful per-sensor processing (`ValueState`):
+  - measurement count,
+  - temperature sum,
+  - average temperature,
+  - anomaly detection (`temperature > 30°C`),
+- writes JSON output to topic `sensor-processed` through `KafkaSink` (AT_LEAST_ONCE),
+- uses `sensor_id` as the output Kafka record key.
 
-## Domyślna konfiguracja
+## Default Configuration
 
 - Kafka broker: `192.168.0.100:9092`
 - Input topic: `sensor-data`
 - Output topic: `sensor-processed`
 - Consumer group id: `flink-iot-demo`
-- Przy pierwszym starcie: od najstarszego offsetu (`earliest`)
-- Przy kolejnych startach: od ostatniego offsetu zatwierdzonego przez checkpoint
-- Checkpointy: co 10 sekund; Flink commituje offsety Kafka po zakończonym checkpointcie
+- First start: from oldest offset (`earliest`)
+- Next starts: from latest checkpoint-committed offset
+- Checkpoints: every 10 seconds; Flink commits Kafka offsets on completed checkpoints
 - Parallelism: `2`
 
-## Budowanie JAR
+## Build JAR
 
 ```bash
 cd flink-job
 mvn clean package
 ```
 
-Wynikowy JAR (fat JAR) znajduje się w:
+Output JAR (fat JAR):
 
 - `target/flink-job-0.1.0-SNAPSHOT.jar`
 
-## Uruchomienie na działającym klastrze Flink
+## Run on a Live Flink Cluster
 
-Przez Flink CLI (na hoście z JobManagerem):
-
-```bash
-flink run -m 192.168.0.100:8081 /ścieżka/do/flink-job/target/flink-job-0.1.0-SNAPSHOT.jar
-```
-
-Opcjonalnie możesz nadpisać parametry przez argumenty:
+Using Flink CLI (on the JobManager host):
 
 ```bash
-flink run -m 192.168.0.100:8081 /ścieżka/do/flink-job/target/flink-job-0.1.0-SNAPSHOT.jar 192.168.0.100:9092 sensor-data sensor-processed
+flink run -m 192.168.0.100:8081 /path/to/flink-job/target/flink-job-0.1.0-SNAPSHOT.jar
 ```
 
-Alternatywnie: wgraj JAR przez Flink Web UI (`http://192.168.0.100:8081`) i uruchom job z interfejsu.
+Optionally override arguments:
+
+```bash
+flink run -m 192.168.0.100:8081 /path/to/flink-job/target/flink-job-0.1.0-SNAPSHOT.jar 192.168.0.100:9092 sensor-data sensor-processed
+```
+
+Alternative: upload the JAR via Flink Web UI (`http://192.168.0.100:8081`) and start the job there.

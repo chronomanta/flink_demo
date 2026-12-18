@@ -1,49 +1,49 @@
-# Plan eksperymentów (Flink parallelism i wydajność)
+# Experiment Plan (Flink Parallelism and Performance)
 
-Ten dokument opisuje plan testów dla środowiska demonstracyjnego.
+This document defines the test plan for the demo environment.
 
-## Zakres
+## Scope
 
-- porównanie `parallelism = 1`, `2`, `4`,
-- pomiar throughput i latency,
-- obserwacja rozmieszczenia operatorów na TaskManagerach,
-- testy przy różnym obciążeniu generatora.
+- compare `parallelism = 1`, `2`, `4`,
+- measure throughput and latency,
+- observe operator placement across TaskManagers,
+- test behavior under different generator loads.
 
-## Scenariusze parallelism
+## Parallelism Scenarios
 
 1. **Parallelism = 1**
-   - baseline (minimum zasobów),
-   - punkt odniesienia do kolejnych pomiarów.
+   - baseline (minimum resources),
+   - reference point for later measurements.
 2. **Parallelism = 2**
-   - równoległość rozłożona między TaskManagerami.
+   - parallel execution distributed across TaskManagers.
 3. **Parallelism = 4**
-   - pełniejsze użycie partycji `sensor-data` (4 partycje).
+   - fuller utilization of `sensor-data` partitions (4 partitions).
 
-## Metryki do zebrania
+## Metrics to Collect
 
 - **Throughput**:
-  - rekordy/s na wejściu i wyjściu.
+  - input and output records per second.
 - **Latency**:
-  - opóźnienie end-to-end (generator -> sink).
-- **Zużycie zasobów**:
-  - CPU i RAM na hostach control/worker (np. `192.168.0.100`, `192.168.0.101`, `192.168.0.102`).
+  - end-to-end latency (generator -> sink).
+- **Resource usage**:
+  - CPU and RAM on control/worker hosts (for example `192.168.0.100`, `192.168.0.101`, `192.168.0.102`).
 
-## Obserwacja operatorów
+## Operator Placement Observation
 
-- sprawdzić w UI Flinka, gdzie trafiają subtaski,
-- zanotować równomierność rozkładu między TaskManagerami,
-- porównać, czy większy parallelism redukuje wąskie gardła.
+- check where subtasks are scheduled in the Flink UI,
+- record how evenly load is distributed across TaskManagers,
+- compare whether higher parallelism reduces bottlenecks.
 
-## Testy obciążenia generatora
+## Generator Load Tests
 
-Planowane poziomy:
+Planned levels:
 
-- **niski** (np. 50 msg/s),
-- **średni** (np. 200 msg/s),
-- **wysoki** (np. 500+ msg/s).
+- **low** (for example 50 msg/s),
+- **medium** (for example 200 msg/s),
+- **high** (for example 500+ msg/s).
 
-TODO (kolejny etap):
+TODO (next phase):
 
-- doprecyzować finalne wartości obciążenia,
-- dodać szablon tabeli z wynikami,
-- opisać metodę pomiaru latency.
+- define final load values,
+- add a results table template,
+- document the latency measurement method.

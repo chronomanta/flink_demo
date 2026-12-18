@@ -1,28 +1,28 @@
-# Architektura środowiska demonstracyjnego
+# Demo Environment Architecture
 
-## Cel
+## Goal
 
-Środowisko służy wyłącznie do demonstracji Apache Flink + Apache Kafka w LAN:
+This environment is used only to demonstrate Apache Flink + Apache Kafka in a LAN setup:
 
-- przetwarzanie strumieniowe,
-- parallelism i podział pracy,
-- skalowanie rozproszone na wielu hostach.
+- stream processing,
+- parallelism and workload distribution,
+- distributed scaling across multiple hosts.
 
-To **nie jest środowisko produkcyjne**: brak HA, brak twardych zabezpieczeń i brak redundancji.
+This is **not a production environment**: no HA, no hardened security, and no redundancy.
 
-## Przepływ danych
+## Data Flow
 
 `Generator (Python) -> Kafka topic: sensor-data -> Flink Job -> Kafka topic: sensor-processed`
 
-## Schemat architektury
+## Architecture Diagram
 
 ```text
 +----------------------------+                  +--------------------------+
-| 192.168.0.101              |                  | 192.168.0.102             |
-| Worker node #1            |                  | Worker node #2           |
-| - Flink TaskManager       |                  | - Flink TaskManager      |
-| - Node Exporter :9100     |                  | - Node Exporter :9100    |
-| - Flink metrics :9250     |                  | - Flink metrics :9250    |
+| 192.168.0.101              |                  | 192.168.0.102            |
+| Worker node #1             |                  | Worker node #2           |
+| - Flink TaskManager        |                  | - Flink TaskManager      |
+| - Node Exporter :9100      |                  | - Node Exporter :9100    |
+| - Flink metrics :9250      |                  | - Flink metrics :9250    |
 +-------------+--------------+                  +-------------+------------+
               |                                                   |
               | Flink RPC / data                                 | Flink RPC / data
@@ -38,18 +38,18 @@ To **nie jest środowisko produkcyjne**: brak HA, brak twardych zabezpieczeń i 
 +--------------------------------------------------------------------------------+
 ```
 
-## Role komponentów Flinka
+## Flink Component Roles
 
 - **JobManager (Control node, `192.168.0.100`)**:
-  - przyjmuje job,
-  - planuje wykonanie grafu operatorów,
-  - zarządza checkpointingiem i koordynacją.
+  - accepts submitted jobs,
+  - plans operator graph execution,
+  - manages checkpointing and coordination.
 - **TaskManager #1 (Worker node #1, `192.168.0.101`)**:
-  - wykonuje subtaski operatorów.
+  - executes operator subtasks.
 - **TaskManager #2 (Worker node #2, `192.168.0.102`)**:
-  - wykonuje subtaski operatorów.
+  - executes operator subtasks.
 
-## Rozmieszczenie usług
+## Service Placement
 
 - **Control node (`192.168.0.100`)**
   - Apache Kafka 4.4.0 (single-node KRaft)
@@ -58,7 +58,7 @@ To **nie jest środowisko produkcyjne**: brak HA, brak twardych zabezpieczeń i 
   - Prometheus (`http://192.168.0.100:9090`)
   - Grafana (`http://192.168.0.100:3000`)
   - Node Exporter (`http://192.168.0.100:9100/metrics`)
-  - generator IoT (Python)
+  - IoT generator (Python)
 - **Worker node #1 (`192.168.0.101`)**
   - Flink TaskManager
   - Node Exporter (`http://192.168.0.101:9100/metrics`)
@@ -66,40 +66,40 @@ To **nie jest środowisko produkcyjne**: brak HA, brak twardych zabezpieczeń i 
   - Flink TaskManager
   - Node Exporter (`http://192.168.0.102:9100/metrics`)
 
-Adresy IP w tym dokumencie są przykładowe. Ustaw właściwe wartości pod swoją infrastrukturę.
+IP addresses in this document are examples. Replace them with values matching your infrastructure.
 
-## Monitoring Flinka (Prometheus)
+## Flink Monitoring (Prometheus)
 
-Flink 2.1.1 używa Prometheus Reporter:
+Flink 2.1.1 uses Prometheus Reporter:
 
 - `metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory`
 - `metrics.reporter.prom.port: 9250`
 
-Endpointy metryk Flinka (Prometheus Reporter):
+Flink metrics endpoints (Prometheus Reporter):
 
 - `http://192.168.0.100:9250/metrics` (JobManager)
 - `http://192.168.0.101:9250/metrics` (TaskManager #1)
 - `http://192.168.0.102:9250/metrics` (TaskManager #2)
 
-Endpointy metryk systemowych (Node Exporter):
+System metrics endpoints (Node Exporter):
 
 - `http://192.168.0.100:9100/metrics`
 - `http://192.168.0.101:9100/metrics`
 - `http://192.168.0.102:9100/metrics`
 
-Prometheus scrape’uje endpointy Flinka i Node Exportera (łącznie 6 targetów) i udostępnia UI na:
+Prometheus scrapes Flink and Node Exporter endpoints (6 total targets) and exposes the UI at:
 
 - `http://192.168.0.100:9090`
 
-Grafana korzysta z Prometheusa przez `http://127.0.0.1:9090` i automatycznie ładuje dashboard `Flink IoT Demo – Cluster Monitoring`.
+Grafana uses Prometheus via `http://127.0.0.1:9090` and automatically loads the dashboard `Flink IoT Demo – Cluster Monitoring`.
 
-## Topiki Kafka
+## Kafka Topics
 
 - **`sensor-data`**:
-  - wejście dla joba Flinka,
-  - liczba partycji: **4**.
+  - input for the Flink job,
+  - partition count: **4**.
 - **`sensor-processed`**:
-  - wyjście z joba Flinka,
-  - przygotowany do odbioru wyników przetwarzania.
+  - output from the Flink job,
+  - prepared for processed result consumers.
 
-W trybie single-node KRaft wszystkie repliki pozostają lokalne (RF=1).
+In single-node KRaft mode, all replicas remain local (RF=1).
