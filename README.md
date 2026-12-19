@@ -35,17 +35,17 @@ Data flow:
 ## Startup
 
 0. Set your own values in `.env` files (sample values are provided by default):
-   - `docker/latte-panda/.env`
-   - `docker/hp-t620-1/.env`
-   - `docker/hp-t620-2/.env`
+   - `docker/control-node/.env`
+   - `docker/worker-node-1/.env`
+   - `docker/worker-node-2/.env`
    - Control hosts use `CONTROL_NODE_IP`; worker hosts use `TASKMANAGER_IP`.
    - Grafana credentials use `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD`.
 1. **Control node (Kafka + JobManager host)**
-   - run `cd docker/latte-panda && docker compose --env-file .env up -d`
+   - run `cd docker/control-node && docker compose --env-file .env up -d`
 2. **Worker node #1 (TaskManager)**
-   - run `cd docker/hp-t620-1 && docker compose --env-file .env up -d`
+   - run `cd docker/worker-node-1 && docker compose --env-file .env up -d`
 3. **Worker node #2 (TaskManager)**
-   - run `cd docker/hp-t620-2 && docker compose --env-file .env up -d`
+   - run `cd docker/worker-node-2 && docker compose --env-file .env up -d`
 4. Prometheus will be available at `http://192.168.0.100:9090`.
 5. Grafana will be available at `http://192.168.0.100:3000`.
 6. Run the generator and Flink job from `generator/` and `flink-job/`.
@@ -69,7 +69,7 @@ Data flow:
   - UI: `http://192.168.0.100:3000`
   - auto-provisioned Prometheus datasource (`http://127.0.0.1:9090`)
   - dashboard: `Flink IoT Demo – Cluster Monitoring`
-  - default login: `admin` / `change-me` (change in `docker/latte-panda/.env` before first startup)
+  - default login: `admin` / `change-me` (change in `docker/control-node/.env` before first startup)
 
 Example PromQL queries:
 

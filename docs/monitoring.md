@@ -32,7 +32,7 @@ Monitoring includes:
 ### Prometheus
 
 - image: `prom/prometheus:v2.55.1`
-- config: `docker/latte-panda/prometheus/prometheus.yml`
+- config: `docker/control-node/prometheus/prometheus.yml`
 - scrape interval: `5s`
 - jobs:
   - `flink` (3 targets),
@@ -80,7 +80,7 @@ Monitoring includes:
 ### Control node (`192.168.0.100`)
 
 ```bash
-cd docker/latte-panda
+cd docker/control-node
 docker compose --env-file .env up -d prometheus grafana node-exporter
 docker compose restart prometheus grafana
 ```
@@ -88,14 +88,14 @@ docker compose restart prometheus grafana
 ### Worker node #1 (`192.168.0.101`)
 
 ```bash
-cd docker/hp-t620-1
+cd docker/worker-node-1
 docker compose --env-file .env up -d taskmanager node-exporter
 ```
 
 ### Worker node #2 (`192.168.0.102`)
 
 ```bash
-cd docker/hp-t620-2
+cd docker/worker-node-2
 docker compose --env-file .env up -d taskmanager node-exporter
 ```
 

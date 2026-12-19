@@ -146,7 +146,7 @@ Celem eksperymentu jest obserwacja:
 
 ### 3.2. Sprzęt
 
-**TABELA 2 – Sprzęt użyty w eksperymencie**
+**Sprzęt użyty w eksperymencie**
 
 | Urządzenie | Procesor | RAM | Rola |
 |---|---|---:|---|
@@ -154,7 +154,7 @@ Celem eksperymentu jest obserwacja:
 | HP t620 #1 | AMD GX-415GA | 12 GB | Flink TaskManager |
 | HP t620 #2 | AMD GX-415GA | 12 GB | Flink TaskManager |
 
-**TABELA 3 – Przykładowa adresacja środowiska.**
+**Przykładowa adresacja środowiska.**
 
 | Rola | Przykładowy adres |
 |---|---|
@@ -166,7 +166,7 @@ Adresy `.100/.101/.102` są przykładowe. W każdej instalacji należy zastąpi�
 
 ### 3.3. Oprogramowanie
 
-**TABELA 5 – Rozmieszczenie serwisów.**
+**Rozmieszczenie serwisów.**
 
 | Komputer | Kontenery i usługi |
 |---|---|
@@ -180,57 +180,31 @@ Kontenery są uruchamiane niezależnie na maszynach przez osobne pliki `docker-c
 
 ### 4.1. Przepływ danych
 
-```text
-Generator Python
-    |
-    | sensor_id jako klucz, JSON jako wartość
-    v
-Kafka topic sensor-data
-    | 4 partycje
-    v
-KafkaSource Flinka
-    |
-    v
-SensorEventParser -> keyBy(sensor_id)
-    |
-    v
-SensorEventAggregator
-    |
-    v
-KafkaSink
-    |
-    v
-Kafka topic sensor-processed
-    | 4 partycje
-    v
-Konsumenci / badanie wyników
+```mermaid
+flowchart TD
+    A["Python Generator"] -->|"Key: sensor_id<br/>Value: JSON"| B["Kafka Topic: sensor-data"]
+    B --> C["Flink KafkaSource"]
+    C --> D["SensorEventParser"]
+    D --> E["keyBy(sensor_id)"]
+    E --> F["SensorEventAggregator"]
+    F --> G["KafkaSink"]
+    G --> H["Kafka Topic: sensor-processed"]
+    H --> I["Consumers / Results Analysis"]
+
+    classDef kafka fill:#f5a623,stroke:#b87500,color:#222
+    classDef flink fill:#e3f2fd,stroke:#1976d2,color:#123
+    classDef external fill:#e8f5e9,stroke:#388e3c,color:#123
+
+    class B,H kafka
+    class C,D,E,F,G flink
+    class A,I external
 ```
 
-**RYSUNEK 3 – Przepływ danych przez system.** Schemat od generatora, przez dwa tematy Kafki i operatory Flinka, do finalnego tematu wyjściowego.
+### 4.2. Generator danych
 
-### 4.2. Generator danych w Pythonie
+Generator służy do symulacji danych z czujników IoT. Jest napisany w Pythonie i publikuje rekordy JSON do tematu `sensor-data` w Kafce.
 
-Generator znajduje się w `generator/src/generator.py`. Domyślnie tworzy 20 czujników rozłożonych pomiędzy pięć budynków i maksymalnie osiem pomieszczeń na budynek. Identyfikatory są generowane deterministycznie jako:
-
-- `sensor_id`: `sensor-001`, `sensor-002`, itd.,
-- `building_id`: `building-01` do `building-05`,
-- `room_id`: `room-01` do `room-08`.
-
-Wiadomość zawiera pola:
-
-**TABELA 6 – Format danych generowanych przez Python.**
-
-| Pole | Typ | Znaczenie |
-|---|---|---|
-| `sensor_id` | string | identyfikator czujnika używany jako klucz Kafki i klucz Flink |
-| `building_id` | string | identyfikator budynku |
-| `room_id` | string | identyfikator pomieszczenia |
-| `timestamp` | string UTC ISO 8601 | bieżąca wartość czasu systemowego generatora |
-| `temperature` | liczba | temperatura, początkowo z zakresu około 20–24.5, aktualizowana ruchem i możliwą anomalią |
-| `humidity` | liczba | wilgotność |
-| `pressure` | liczba | ciśnienie |
-
-Reprezentatywny rekord JSON ma postać:
+Przykładowy odczyt z generatora (format JSON):
 
 ```json
 {
@@ -244,109 +218,62 @@ Reprezentatywny rekord JSON ma postać:
 }
 ```
 
-Przedstawiony czas i wartości nie pochodziły z wykonania eksperymentu i mają charakter formatu ilustracyjnego. Rzeczywisty generator podaje bieżący czas UTC i liczy wartości dynamicznie.
-
-Parametry domyślne generatora i przykład adresu control node to:
-
-```text
---rate 10
---sensors 20
---duration 0
---bootstrap-servers 192.168.0.100:9092
---topic sensor-data
-```
-
-Generator ma w kodzie wartości domyślne `.100:9092`. Przed uruchomieniem należy zastąpić ten przykład adresem używanego control node.
-
-Generator można uruchomić z katalogu `generator`:
-
-```bash
-cd generator
-python src/generator.py --help
-python src/generator.py --rate 1000 --sensors 20 --duration 300
-```
-
-Wartość `--duration 0` oznacza pracę bez limitu czasu. Komenda dla 1000 odczytów/s jest przykładem eksperymentu i nie jest domyślnym trybem projektu. Konfiguracja producera używa potwierdzeń `acks="all"` oraz klucza `sensor_id`.
-
 ### 4.3. Apache Kafka
 
-Kafka pełni rolę bufora i źródła dla przetwarzania strumieniowego. Oba tematy `sensor-data` i `sensor-processed` są tworzone z 4 partycjami i współczynnikiem replikacji 1.
+Kafka pełni rolę bufora i źródła dla przetwarzania strumieniowego. Oba topiki `sensor-data` i `sensor-processed` są tworzone z 4 partycjami i współczynnikiem replikacji 1.
 
-W trybie jednowęzłowym KRaft wszystkie dane replikowane są lokalnie w ramach tego jednego węzła. Dla przesyłania 1000 i 15000 odczytów na sekundę oznacza to, że ograniczenia mogą być obserwowane na maszynie kontrolnej i w sieci, a nie rozdzielane pomiędzy replikami brokera.
-
-Klucz `sensor_id` kieruje rekordy tego samego czujnika do tej samej partycji przy standardowym partitionowaniu według klucza. Nie oznacza to automatycznie izolacji jednego czujnika na jednej równoległej instancji: przypisanie partycji do subtasków źródła zależy od modelu przydziału Flinka i liczby subtasków.
+W trybie jednowęzłowym KRaft wszystkie dane replikowane są lokalnie w ramach tego jednego węzła. Oznacza to, że przy większej ilości danych ograniczenia mogą być obserwowane na maszynie kontrolnej i w sieci ze względu na przepustowość i wydajność brokera.
 
 ### 4.4. Apache Flink
 
-Job Flinka działa jako:
+Rola joba Flinka w tym systemie jest przede wszystkim biznesowa: zamienić surowe pomiary z czujników w dane gotowe do dalszej analizy.
 
-```text
-Kafka topic sensor-data
-  -> KafkaSource
-  -> parser i walidacja
-  -> keyBy(sensor_id)
-  -> agregacja per sensor
-  -> KafkaSink
-```
+W praktyce oznacza to cztery kroki:
 
-Domyślny parallelism ustawiony dla klasy Flink to 2. Każdy z dwóch TaskManagerów ma skonfigurowane 4 Task Sloty i 3 GB pamięci procesowej. Kontroler ma Flink JobManager z procesem o 1600 MB.
+1. odebranie zdarzeń pomiarowych z topiku `sensor-data`,
+2. odfiltrowanie rekordów błędnych lub niekompletnych,
+3. obliczenie wartości pochodnych dla każdego czujnika (m.in. średniej temperatury) i oznaczenie prostych anomalii,
+4. zapis przetworzonych rekordów do topiku `sensor-processed`.
 
-Wartości te pochodzą z konfiguracji Docker Compose i nie powinny być interpretowane jako pełne wykorzystanie 8 slotów przez każdy operator. Slot może współdzielić prace operatorów, a rzeczywiste przydzielenie zależy od grafu wykonania.
+Dzięki temu wyjściowy strumień zawiera nie tylko dane wejściowe, ale też ich podstawową interpretację operacyjną: które odczyty są podejrzane oraz jak zachowuje się temperatura danego czujnika w krótkim horyzoncie czasowym.
 
-### 4.5. Kafka UI
+Tak przygotowane dane mogłyby być następnie konsumowane przez kolejne komponenty analityczne, dashboardy lub systemy alarmowe.
 
-Kafka UI działa na control node i jest wystawione na port 8080. Można z niego obserwować klastry, tematy i rekordy oraz diagnostykować liczbę wiadomości i partycji. Jest to narzędzie administracyjne; nie stanowi części ścieżki przetwarzania danych.
+### 4.5. Komponenty monitoringu i observability (warstwa demonstracyjna)
 
-**PLACEHOLDER: ZRZUT EKRANU 1 – Kafka UI. Ekran listy tematów z tematami `sensor-data` i `sensor-processed` oraz liczbą partycji.**
+Kafka UI, Prometheus, Grafana, Node Exporter i Flink Web UI pełnią w tym projekcie rolę **warstwy obserwowalności**. Służą do czytelnego pokazania zachowania pipeline’u, rozkładu obciążenia i metryk wykonania.
 
-### 4.6. Prometheus i Grafana
+Te komponenty **nie są wymagane do samego działania podstawowego przepływu danych** (`generator -> Kafka -> Flink -> Kafka`). Są natomiast bardzo przydatne dydaktycznie i analitycznie, bo umożliwiają:
 
-Prometheus działa na control node i obserwuje:
+- podgląd topików i rekordów (Kafka UI),
+- obserwację metryk technicznych hostów i procesów (Prometheus + Node Exporter),
+- wizualizację trendów i porównanie wariantów eksperymentów (Grafana),
+- podgląd grafu wykonania i stanu joba (Flink Web UI).
 
-- trzy endpointy Flink Prometheus Reporter: port 9250,
-- trzy endpointy Node Exporter: port 9100.
+Sposób uruchamiania tych komponentów i ich szczegółowej weryfikacji został celowo odłożony do dalszej części opracowania.
 
-Node Exporter jest uruchomiony na każdym z trzech hostów i ma dostępny port 9100. Prometheus udostępnia UI na porcie 9090. Grafana korzysta z lokalnego datasource `http://127.0.0.1:9090` i udostępnia UI na porcie 3000.
-
-**TABELA 7 – Monitoring w projekcie.**
+**Monitoring w projekcie.**
 
 | Komponent | Port | Rola |
 |---|---:|---|
 | Flink Prometheus Reporter | 9250 | metryki JobManager i TaskManagerów |
 | Node Exporter | 9100 | metryki CPU, pamięci, sieci i dysku |
-| Prometheus | 9090 | zbieranie i zapytania o metryki |
+| Prometheus | 9090 | zbieranie metryk |
 | Grafana | 3000 | prezentacja dashboardu |
-| Kafka UI | 8080 | diagnostyka tematy, partycji i rekordów |
-| Flink Web UI | 8081 | wykonanie joba, graf i subtaski |
+| Kafka UI | 8080 | diagnostyka topików, partycji i rekordów |
+| Flink Web UI | 8081 | wykonanie joba, prezentacja wizualna grafu i subtasków |
 
-**PLACEHOLDER: ZRZUT EKRANU 2 – Flink Web UI. Graf execution i podział subtasków dla wybranej wartości parallelism.**
+### 4.6. Docker Compose
 
-**PLACEHOLDER: ZRZUT EKRANU 3 – Dashboard Grafana. Widok sekcji Data Processing, Load Distribution i Hardware Monitoring podczas rzeczywistego eksperymentu.**
+Docker Compose uruchamia niezależne zestawy serwisów na kontrolerze i dwóch węzłach obliczeniowych:
 
-### 4.7. Docker Compose
-
-Docker Compose uruchamia niezależne zestawy serwisów na kontrolerze i dwóch węzłach:
-
-- `docker/latte-panda/docker-compose.yml`,
-- `docker/hp-t620-1/docker-compose.yml`,
-- `docker/hp-t620-2/docker-compose.yml`.
+- `docker/control-node/docker-compose.yml`,
+- `docker/worker-node-1/docker-compose.yml`,
+- `docker/worker-node-2/docker-compose.yml`.
 
 Każdy plik definiuje zmienne środowiskowe przez osobny `.env`. Control node używa `CONTROL_NODE_IP`, TaskManagery używają `CONTROL_NODE_IP` i `TASKMANAGER_IP`, a Grafana pobiera dodatkowo `GRAFANA_ADMIN_USER` i `GRAFANA_ADMIN_PASSWORD`.
 
-Poniższe polecenia są zgodne z aktualną konfiguracją dokumentacji:
-
-```bash
-cd docker/latte-panda
-docker compose --env-file .env up -d
-
-cd docker/hp-t620-1
-docker compose --env-file .env up -d
-
-cd docker/hp-t620-2
-docker compose --env-file .env up -d
-```
-
-Zmiany IP muszą być zachowane we wszystkich plikach `.env` i konfiguracjach promiennika oraz źródła Kafki.
+Szczegółowy sposób uruchomienia komponentów i ich weryfikacji znajduje się w dalszej części opracowania.
 
 ---
 
@@ -514,9 +441,23 @@ Klucz rekordów jest zakodowany jako UTF-8 wartość `sensor_id`. Wartość jest
 
 ---
 
-## 6. Eksperymenty i analiza wyników
+## 6. Uruchomienie środowiska testowego (materiały wizualne)
 
-### 6.1. Metodyka eksperymentów
+Ten rozdział służy wyłącznie do zebrania materiałów wizualnych z uruchomienia środowiska i obserwacji działania systemu. Szczegółowe kroki uruchamiania komponentów oraz techniczna weryfikacja poprawności startu zostaną opisane w dalszej części opracowania.
+
+**PLACEHOLDER: ZRZUT EKRANU 1 – Kafka UI. Ekran listy topików z topikami `sensor-data` i `sensor-processed` oraz liczbą partycji.**
+
+**PLACEHOLDER: ZRZUT EKRANU 2 – Flink Web UI. Graf execution i podział subtasków dla wybranej wartości parallelism.**
+
+**PLACEHOLDER: ZRZUT EKRANU 3 – Dashboard Grafana. Widok sekcji Data Processing, Load Distribution i Hardware Monitoring podczas rzeczywistego eksperymentu.**
+
+**DO UZUPEŁNIENIA: krótki komentarz do zrzutów (co dokładnie pokazują i w jakim momencie uruchomienia zostały wykonane).**
+
+---
+
+## 7. Eksperymenty i analiza wyników
+
+### 7.1. Metodyka eksperymentów
 
 Celem eksperymentów jest zbadanie wpływu parallelismu na przetwarzanie danych oraz wykorzystanie zasobów klastra. Każdy wariant powinien być powtarzany co najmniej trzykrotnie, jeśli to możliwe, i odczytany po stabilizacji generatora i joba. Czas nagrzania, trwałość metryki i błędy powinny być osobno opisane.
 
@@ -557,7 +498,7 @@ W eksperymencie C generator zapisuje około 9 000 000 odczytów do Kafki przed u
 
 Scenariusz C może ujawnić wpływ backlogu Kafki i szybkości odczytu, ale wynik zależy od dostępnego miejsca na dysku, zastosowanego retencji i rzeczywistych warunków partycji.
 
-### 6.2. Metryki
+### 7.2. Metryki
 
 **TABELA 11 – Metryki eksperymentów.**
 
@@ -575,7 +516,7 @@ Scenariusz C może ujawnić wpływ backlogu Kafki i szybkości odczytu, ale wyni
 
 `Busy Time` i backpressure nie są równoznaczne. Busy Time opisuje poziom zajętości, natomiast backpressure opisuje ograniczenie przepływu w łączeniu subtasków. Obie metryki można interpretować razem, ale nie zastępują pomiarów throughput.
 
-### 6.3. Wyniki eksperymentów
+### 7.3. Wyniki eksperymentów
 
 **PLACEHOLDER: TABELA 1 – Wyniki eksperymentu A. Kolumny: Parallelism, średni throughput wejściowy, średni throughput wyjściowy, średnie Busy Time, CPU, pamięć, backpressure, czas trwania, błędy i liczba powtórzeń.**
 
@@ -620,7 +561,7 @@ Scenariusz C może ujawnić wpływ backlogu Kafki i szybkości odczytu, ale wyni
 | C1 | 1 | backlog około 9 mln | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] |
 | C2 | 2 | backlog około 9 mln | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] |
 
-### 6.4. Analiza wyników
+### 7.4. Analiza wyników
 
 Poniższe pytania stanowią strukturę analizy i nie mają przyjętej odpowiedzi przed wykonaniem pomiarów:
 
@@ -643,7 +584,7 @@ W interpretacji należy uwzględnić, że tylko cztery partycje tematu wejściow
 
 ---
 
-## 7. Podsumowanie i wnioski
+## 8. Podsumowanie i wnioski
 
 Projekt demonstracyjny pokazuje pełną ścieżkę przetwarzania strumieniowego: generator publikuje dane do Kafki, Flink odczytuje rekordy, wykonuje walidację i kluczową agregację stanu, a wynik trafia do drugiego tematu Kafki. Monitoring pozwala łączyć metryki przepływu z obciążeniem CPU i pamięci.
 
@@ -670,7 +611,7 @@ Następujące elementy są możliwymi kierunkami rozwoju i nie są obecnie zaimp
 
 ---
 
-## 8. Materiały graficzne i ich opisy
+## 9. Materiały graficzne i ich opisy
 
 **PLACEHOLDER: RYSUNEK 1 – Architektura środowiska demonstracyjnego. Trzy fizyczne komputery, sieć LAN, kontenery Kafki i Flinka, worker node'y oraz monitorowanie.**
 
@@ -712,7 +653,7 @@ Następujące elementy są możliwymi kierunkami rozwoju i nie są obecnie zaimp
 
 ---
 
-## 9. Źródła i dokumentacja
+## 10. Źródła i dokumentacja
 
 Odnośniki poniżej opisują ogólną dokumentację Apache Flink; artykuł opisuje projekt w wersji 2.3.1, którą deklarują Maven i obrazy Docker Compose.
 
@@ -738,7 +679,7 @@ Odwołania do oficjalnej dokumentacji opisują ogólne modele i mechanizmy Apach
 
 ---
 
-## 10. Lista informacji do uzupełnienia przez autora
+## 11. Lista informacji do uzupełnienia przez autora
 
 Wartości do potwierdzenia przed ostatecznym opublikowaniem artykułu:
 
