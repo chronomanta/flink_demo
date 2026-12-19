@@ -183,11 +183,11 @@ Kontenery są uruchamiane niezależnie na maszynach przez osobne pliki `docker-c
 ```mermaid
 flowchart TD
     A["Python Generator"] -->|"Key: sensor_id<br/>Value: JSON"| B["Kafka Topic: sensor-data"]
-    B --> C["Flink KafkaSource"]
-    C --> D["SensorEventParser"]
+    B --> C["Flink KafkaSource<br/>(kafka-sensor-source)"]
+    C --> D["SensorEventParser<br/>(parse-and-validate-events)"]
     D --> E["keyBy(sensor_id)"]
-    E --> F["SensorEventAggregator"]
-    F --> G["KafkaSink"]
+    E --> F["SensorEventAggregator<br/>(stateful-sensor-aggregation)"]
+    F --> G["KafkaSink<br/>(kafka-sensor-sink)"]
     G --> H["Kafka Topic: sensor-processed"]
     H --> I["Consumers / Results Analysis"]
 
@@ -337,13 +337,11 @@ Implementacja utrzymuje okno 20 ostatnich temperatur dla klucza i równolegle pr
 
 To klasyczny przykład jednego z podstawowych wzorców stream processingu: przetwarzania stanowego per klucz (`keyed state`). W takim podejściu wynik nie zależy wyłącznie od bieżącego zdarzenia, ale od sekwencji wcześniejszych pomiarów dla tego samego klucza.
 
-**PLACEHOLDER: RYSUNEK 4 – Graf wykonania joba. Graf z `kafka-sensor-source`, `parse-and-validate-events`, `stateful-sensor-aggregation` i `kafka-sensor-sink`; podzielić według rzeczywistych subtasków i slotów.**
-
 ---
 
 ## 6. Uruchomienie środowiska testowego (materiały wizualne)
 
-Ten rozdział służy wyłącznie do zebrania materiałów wizualnych z uruchomienia środowiska i obserwacji działania systemu. Szczegółowe kroki uruchamiania komponentów oraz techniczna weryfikacja poprawności startu zostaną opisane w dalszej części opracowania.
+Aby uruchomić infrastrukturę demonstracyjną, wystarczy uruchomić odpowiednie stacki Docker Compose na każdym hostów. Przed ich uruchomieniem należy zweryfikować poprawność adresów w infrastrukturze sieciowej. Po poprawnym uruchomieniu, powinniśmy mieć dostęp do interfejsów administracyjnych i monitorujących:
 
 **PLACEHOLDER: ZRZUT EKRANU 1 – Kafka UI. Ekran listy topików z topikami `sensor-data` i `sensor-processed` oraz liczbą partycji.**
 
