@@ -72,8 +72,9 @@ Monitoring includes:
   - Network Throughput [MiB/s],
   - Disk I/O [MiB/s],
   - System Load (1/5/15),
-  - Host Availability (`up{job="node"}`),
   - correlation panel `CPU vs Records In (TaskManager nodes)`.
+
+W sekcji **E – Hardware Monitoring** dashboard domyślnie pokazuje tylko węzły worker (`worker-node-*`). `control-node` jest odfiltrowany, aby skupić porównanie zasobów na hostach wykonujących zadania TaskManagera.
 
 ## Start and Stop
 

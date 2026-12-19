@@ -341,15 +341,29 @@ To klasyczny przykład jednego z podstawowych wzorców stream processingu: przet
 
 ## 6. Uruchomienie środowiska testowego (materiały wizualne)
 
-Aby uruchomić infrastrukturę demonstracyjną, wystarczy uruchomić odpowiednie stacki Docker Compose na każdym hostów. Przed ich uruchomieniem należy zweryfikować poprawność adresów w infrastrukturze sieciowej. Po poprawnym uruchomieniu, powinniśmy mieć dostęp do interfejsów administracyjnych i monitorujących:
+Aby uruchomić infrastrukturę demonstracyjną, wystarczy uruchomić odpowiednie stacki Docker Compose na każdym z hostów. Przed ich uruchomieniem należy zweryfikować poprawność adresów w infrastrukturze sieciowej. Po poprawnym uruchomieniu powinniśmy mieć dostęp do interfejsów administracyjnych i monitorujących:
 
-**PLACEHOLDER: ZRZUT EKRANU 1 – Kafka UI. Ekran listy topików z topikami `sensor-data` i `sensor-processed` oraz liczbą partycji.**
+![Kafka UI po uruchomieniu infrastruktury](assets/kafka_ui.png)
 
-**PLACEHOLDER: ZRZUT EKRANU 2 – Flink Web UI. Graf execution i podział subtasków dla wybranej wartości parallelism.**
+**RYSUNEK 5 – Kafka UI po starcie infrastruktury (przed uruchomieniem joba Flinka).**  
+Widoczna jest lista topików `sensor-data` i `sensor-processed`. Oba topiki mają po 4 partycje i współczynnik replikacji 1, co potwierdza poprawne utworzenie warstwy wejścia/wyjścia dla pipeline’u.
 
-**PLACEHOLDER: ZRZUT EKRANU 3 – Dashboard Grafana. Widok sekcji Data Processing, Load Distribution i Hardware Monitoring podczas rzeczywistego eksperymentu.**
+![Flink Web UI po uruchomieniu klastra](assets/flink_ui.png)
 
-**DO UZUPEŁNIENIA: krótki komentarz do zrzutów (co dokładnie pokazują i w jakim momencie uruchomienia zostały wykonane).**
+**RYSUNEK 6 – Flink Web UI po starcie klastra (przed uruchomieniem joba).**  
+Dashboard pokazuje aktywne zasoby klastra: 2 TaskManagery i łącznie 8 dostępnych slotów. Liczba uruchomionych aplikacji wynosi 0, co jest oczekiwane na etapie samego uruchomienia infrastruktury.
+
+![Grafana – sekcje Data Processing i Load Distribution przed startem joba](assets/grafana_init_data.png)
+
+**RYSUNEK 7 – Grafana (część 1): Data Processing i Load Distribution przed startem joba.**  
+Panele sekcji A i B pokazują stan `No data`, co jest zgodne z momentem wykonania zrzutu: infrastruktura działa, ale job Flinka i generator danych nie zostały jeszcze uruchomione. Jednocześnie panel slotów wskazuje 8 slotów dostępnych i 0 zajętych.
+
+![Grafana – sekcja Hardware Monitoring po uruchomieniu infrastruktury](assets/grafana_init_hardware.png)
+
+**RYSUNEK 8 – Grafana (część 2): Hardware Monitoring po uruchomieniu infrastruktury.**  
+Widzimy bazowe obciążenie CPU, RAM, sieci i dysku przed uruchomieniem joba, czyli punkt odniesienia do późniejszych eksperymentów.
+
+Jeżeli wszystko działa poprawnie, możemy przejść do uruchomienia joba Flinka i generatora danych, aby rozpocząć eksperymenty.
 
 ---
 
@@ -357,7 +371,9 @@ Aby uruchomić infrastrukturę demonstracyjną, wystarczy uruchomić odpowiednie
 
 ### 7.1. Metodyka eksperymentów
 
-Celem eksperymentów jest zbadanie wpływu parallelismu na przetwarzanie danych oraz wykorzystanie zasobów klastra. Każdy wariant powinien być powtarzany co najmniej trzykrotnie, jeśli to możliwe, i odczytany po stabilizacji generatora i joba. Czas nagrzania, trwałość metryki i błędy powinny być osobno opisane.
+Celem eksperymentów jest demonstracyjne pokazanie, że obliczenia rzeczywiście rozkładają się na węzły worker i wpływają na ich obciążenie. To nie jest profesjonalny benchmark laboratoryjny, tylko porównanie scenariuszy uruchamianych w tych samych warunkach infrastruktury.
+
+Każdy scenariusz jest wykonywany jednokrotnie. Dla każdego uruchomienia zbierane są zrzuty z Flink Web UI i Grafany oraz podstawowe metryki (throughput, CPU, backpressure, sloty), tak aby porównać zachowanie pipeline’u między wariantami parallelismu.
 
 #### Eksperyment A – streaming 1000 odczytów/s
 
@@ -367,7 +383,6 @@ Celem eksperymentów jest zbadanie wpływu parallelismu na przetwarzanie danych 
 |---|---:|
 | A1 | 1 |
 | A2 | 2 |
-| A3 | 4 |
 
 Najpierw uruchamiany jest job Flinka, następnie generator z docelowym tempem 1000 odczytów na sekundę. Dane są przetwarzane online i stopniowo przesyłane do tematu wyjściowego.
 
@@ -393,8 +408,10 @@ W eksperymencie C generator zapisuje około 9 000 000 odczytów do Kafki przed u
 |---|---:|---|
 | C1 | 1 | najpierw 9 mln rekordów do Kafki, potem start joba |
 | C2 | 2 | najpierw 9 mln rekordów do Kafki, potem start joba |
+| C3 | 4 | najpierw 9 mln rekordów do Kafki, potem start joba |
+| C4 | 8 | najpierw 9 mln rekordów do Kafki, potem start joba |
 
-Scenariusz C może ujawnić wpływ backlogu Kafki i szybkości odczytu, ale wynik zależy od dostępnego miejsca na dysku, zastosowanego retencji i rzeczywistych warunków partycji.
+Scenariusz C może ujawnić wpływ backlogu Kafki i szybkości odczytu, ale wynik zależy od dostępnego miejsca na dysku, zastosowanego retencji i rzeczywistych warunków partycji. Wariant `parallelism=8` ma charakter diagnostyczny: pozwala zobaczyć, czy dalsze zwiększanie równoległości przy 4 partycjach wejściowych daje zysk, czy raczej narzut.
 
 ### 7.2. Metryki
 
@@ -402,83 +419,87 @@ Scenariusz C może ujawnić wpływ backlogu Kafki i szybkości odczytu, ale wyni
 
 | Metryka | Znaczenie |
 |---|---|
-| Records In/s | liczba rekordów dostarczanych do operatora wejściowego w jednostce czasu |
-| Records Out/s | liczba rekordów emitowanych przez operatory lub sink |
-| CPU Usage | wykorzystanie procesora przez TaskManagery i całe hosty |
-| Busy Time | procent czasu, w którym subtaski są zajęte przetwarzaniem |
-| Backpressure | presja przepływu wskazująca, że subtask sinkowego lub downstream nie nadążają |
-| pamięć JVM | heap i zużycie pamięci przez Flink |
-| sloty | dostępne i zajęte Task Sloty |
-| wykorzystanie CPU i pamięci hostów | obserwacja funkcji poszczególnych maszyn |
-| czas przetwarzania | czas potrzebny na przetworzenie i wyemitowanie danych, wymagający dokładnego pomiaru |
+| Records In/s i Records Out/s | przepływ danych widoczny w Grafanie oraz stabilność potoku |
+| Records In/s per TaskManager | rzeczywisty podział pracy pomiędzy `worker-node-1` i `worker-node-2` |
+| Active Subtasks i Cluster Slots | ile równoległych zadań uruchamia Flink dla danego `parallelism` |
+| CPU Usage [%] per host | wpływ obciążenia na hosty robocze |
+| Backpressure i Busy Time | sygnał ograniczeń przepływu i zajętości operatorów |
 
 `Busy Time` i backpressure nie są równoznaczne. Busy Time opisuje poziom zajętości, natomiast backpressure opisuje ograniczenie przepływu w łączeniu subtasków. Obie metryki można interpretować razem, ale nie zastępują pomiarów throughput.
 
 ### 7.3. Wyniki eksperymentów
 
-**PLACEHOLDER: TABELA 1 – Wyniki eksperymentu A. Kolumny: Parallelism, średni throughput wejściowy, średni throughput wyjściowy, średnie Busy Time, CPU, pamięć, backpressure, czas trwania, błędy i liczba powtórzeń.**
+**TABELA 12 – Zbiorcze porównanie scenariuszy (na podstawie dostarczonych zrzutów).**
 
-**PLACEHOLDER: WYKRES 1 – Throughput dla streaming 1000 odczytów/s. Oś X: Parallelism 1/2/4; oś Y: rzeczywisty Records In/s i Records Out/s.**
+| Wariant | Parallelism | Max Records In/s | Max Records Out/s | Podział pracy między workerami (max Records In/s) | Zajęte sloty | Maks. CPU host [%] |
+|---|---:|---:|---:|---|---:|---:|
+| A1 | 1 | 1.0K | 1.0K | `worker-1: 1.0K`, `worker-2: 0` | 1 | 38.4 |
+| A2 | 2 | 1.0K | 1.0K | `worker-1: 480`, `worker-2: 520` | 2 | 38.0 |
+| B1 | 1 | 15.3K | 15.3K | `worker-1: 15.3K`, `worker-2: 0` | 1 | 53.6 |
+| B2 | 2 | 15.1K | 15.2K | `worker-1: 7.21K`, `worker-2: 7.91K` | 2 | 51.2 |
+| B3 | 4 | 15.0K | 15.0K | `worker-1: 7.82K`, `worker-2: 7.21K` | 4 | 53.4 |
+| C1 | 1 | 43.2K | 43.2K | `worker-1: 43.2K`, `worker-2: 0` | 1 | 68.8 |
+| C2 | 2 | 69.9K | 69.0K | `worker-1: 37.4K`, `worker-2: 39.3K` | 2 | 65.8 |
+| C3 | 4 | 100K | 99.4K | `worker-1: 55.6K`, `worker-2: 52.4K` | 4 | 82.3 |
+| C4 | 8 | 106K | 106K | `worker-1: 58.5K`, `worker-2: 56.5K` | 8 | 99.0 |
 
-**PLACEHOLDER: WYKRES 2 – CPU dla streaming 1000 odczytów/s. Pokazać JobManager, oba TaskManagery i ewentualnie Kafka/host.**
+#### Scenariusze A1–A2 (streaming 1000 odczytów/s)
 
-**PLACEHOLDER: WYKRES 3 – Udział wykorzystania zasobów TaskManagerów dla 1000 odczytów/s. Pokazać oba węzły osobno.**
+![A1 – Flink Web UI](assets/a1/flink.png)
+![A1 – Grafana Data Processing i Load Distribution](assets/a1/grafana_data_load.png)
+![A1 – Grafana Hardware Monitoring](assets/a1/grafana_hw.png)
 
-**DO UZUPEŁNIENIA: komentarz do eksperymentu A po dostarczeniu wyników.**
+W A1 cały strumień jest obsługiwany przez `worker-node-1`; A2 rozkłada ten sam strumień niemal po równo na oba workery, bez wzrostu throughput (limit wejścia to 1000/s).
 
-**PLACEHOLDER: TABELA 2 – Wyniki eksperymentu B. Kolumny: Parallelism, średni throughput wejściowy, średni throughput wyjściowy, średnie Busy Time, CPU, pamięć, backpressure, czas trwania, błędy i liczba powtórzeń.**
+![A2 – Flink Web UI](assets/a2/flink.png)
+![A2 – Grafana Data Processing i Load Distribution](assets/a2/grafana_data_load.png)
+![A2 – Grafana Hardware Monitoring](assets/a2/grafana_hw.png)
 
-**PLACEHOLDER: WYKRES 4 – Throughput dla streaming 15000 odczytów/s. Oś X: Parallelism 1/2/4; oś Y: rzeczywisty Records In/s i Records Out/s.**
+#### Scenariusze B1–B3 (streaming 15000 odczytów/s)
 
-**PLACEHOLDER: WYKRES 5 – CPU dla streaming 15000 odczytów/s. Porównać hosty i procesy.**
+![B1 – Flink Web UI](assets/b1/flink.png)
+![B1 – Grafana Data Processing i Load Distribution](assets/b1/grafana_data_load.png)
+![B1 – Grafana Hardware Monitoring](assets/b1/grafana_hw.png)
 
-**PLACEHOLDER: WYKRES 6 – Zasoby TaskManagerów dla 15000 odczytów/s. Osobne serie dla worker node #1 i worker node #2.**
+![B2 – Flink Web UI](assets/b2/flink.png)
+![B2 – Grafana Data Processing i Load Distribution](assets/b2/grafana_data_load.png)
+![B2 – Grafana Hardware Monitoring](assets/b2/grafana_hw.png)
 
-**DO UZUPEŁNIENIA: komentarz do eksperymentu B po dostarczeniu wyników.**
+![B3 – Flink Web UI](assets/b3/flink.png)
+![B3 – Grafana Data Processing i Load Distribution](assets/b3/grafana_data_load.png)
+![B3 – Grafana Hardware Monitoring](assets/b3/grafana_hw.png)
 
-**PLACEHOLDER: TABELA 3 – Wyniki eksperymentu C dla około 9 000 000 rekordów. Kolumny: Parallelism, czas odczytu, Records In/s, Records Out/s, backlog Kafki, zużycie CPU i pamięci, sloty, backpressure i błędy.**
+W B1–B3 throughput utrzymuje się blisko 15K/s w każdym wariancie, ale dopiero `parallelism` 2 i 4 rozkładają pracę na dwa hosty robocze.
 
-**PLACEHOLDER: WYKRES 7 – Odczyt z backlogu Kafki. Oś X: czas; oś Y: pozycje lag, Records In/s i Records Out/s dla parallelism 1 i 2.**
+#### Scenariusze C1–C4 (backlog ~9 mln rekordów)
 
-**PLACEHOLDER: WYKRES 8 – Porównanie czasu przetwarzania danych zgromadzonych dla parallelism 1 i 2.**
+![C1 – Flink Web UI](assets/c1/flink.png)
+![C1 – Grafana Data Processing i Load Distribution](assets/c1/grafana_data_load.png)
+![C1 – Grafana Hardware Monitoring](assets/c1/grafana_hw.png)
 
-**DO UZUPEŁNIENIA: rzeczywisty czas przetwarzania dla eksperymentu C.**
+![C2 – Flink Web UI](assets/c2/flink.png)
+![C2 – Grafana Data Processing i Load Distribution](assets/c2/grafana_data_load.png)
+![C2 – Grafana Hardware Monitoring](assets/c2/grafana_hw.png)
 
-**DO UZUPEŁNIENIA: komentarz do różnic między streamingiem i odczytem danych zgromadzonych.**
+![C3 – Flink Web UI](assets/c3/flink.png)
+![C3 – Grafana Data Processing i Load Distribution](assets/c3/grafana_data_load.png)
+![C3 – Grafana Hardware Monitoring](assets/c3/grafana_hw.png)
 
-**TABELA 12 – Zbiorcze porównanie wariantów do uzupełnienia.**
+![C4 – Flink Web UI](assets/c4/flink.png)
+![C4 – Grafana Data Processing i Load Distribution](assets/c4/grafana_data_load.png)
+![C4 – Grafana Hardware Monitoring](assets/c4/grafana_hw.png)
 
-| Wariant | Parallelism | Tempo wejściowe | Throughput wejściowy | Throughput wyjściowy | Średni CPU | Backpressure | Czas wykonania |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| A1 | 1 | 1000 odczytów/s | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] |
-| A2 | 2 | 1000 odczytów/s | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] |
-| A3 | 4 | 1000 odczytów/s | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] |
-| B1 | 1 | 15000 odczytów/s | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] |
-| B2 | 2 | 15000 odczytów/s | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] |
-| B3 | 4 | 15000 odczytów/s | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] |
-| C1 | 1 | backlog około 9 mln | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] |
-| C2 | 2 | backlog około 9 mln | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] | [DO UZUPEŁNIENIA] |
+W scenariuszach backlogowych skala jest wyraźnie większa: od ~43K/s (`p=1`) do ~106K/s (`p=8`), przy zauważalnym wzroście obciążenia CPU workerów.
 
 ### 7.4. Analiza wyników
 
-Poniższe pytania stanowią strukturę analizy i nie mają przyjętej odpowiedzi przed wykonaniem pomiarów:
+Najważniejszy wniosek jest zgodny z celem artykułu: obliczenia faktycznie rozkładają się na workery i przekładają się na ich obciążenie. Widać to zarówno w panelach `Records In / s by TaskManager`, jak i w sekcjach sprzętowych CPU/RAM.
 
-1. Jak zmiana `parallelism` wpłynęła na throughput wejściowy i wyjściowy?
-2. Czy wzrost wartości parallelism poprawił wydajność w każdym scenariuszu?
-3. Jak zmieniło się obciążenie CPU na poszczególnych hostach?
-4. Czy obciążenie było równomiernie rozłożone pomiędzy TaskManagery?
-5. Czy pojawił się znaczący backpressure i na którym operatorze?
-6. Czy wzrost obciążenia ujawnił ograniczenie hosta, sieci, partycji Kafki albo subtasków?
-7. Jak liczba 4 partycji wpływała na parallelism 1, 2 i 4?
-8. Czy przy parallelism 4 subtaski były faktycznie rozłożone na oba TaskManagery i wykorzystany był rozmiar slotów?
-9. Czy przy 15000 odczytach na sekundę job przestał nadążać mimo dostępnych zasobów?
-10. Jak różnił się odczyt danych zgromadzonych od ciągłego streamingu?
-11. Czy lag Kafki malał, stabilizował się albo stale rósł?
-12. Czy różnice czasowe zależały od obciążenia CPU, a nie tylko od wartości parallelism?
+W eksperymentach A i B zwiększanie `parallelism` nie podnosiło zauważalnie przepustowości całego pipeline’u, bo limit był wyznaczony przez tempo generatora (odpowiednio ~1K/s i ~15K/s). Efekt zwiększania równoległości był tu przede wszystkim dystrybucyjny: przeniesienie części pracy z jednego workera na dwa.
 
-W interpretacji należy uwzględnić, że tylko cztery partycje tematu wejściowego określają maksymalny efektywny przydział równoległego czytania źródła w prostym partition assignment. Wartość parallelism 4 może obejmować większą liczbę subtasków innych operatorów, ale nie może automatycznie zwiększyć liczby źródeł ponad liczbę partycji. To ograniczenie należy obserwować w grafie wykonania i metrykach Kafki.
+Najmocniej skaluje się scenariusz backlogowy C: wzrost z ~43K/s (`p=1`) do ~100K/s (`p=4`) jest duży i dobrze widoczny. Przejście z `p=4` do `p=8` daje już mniejszy przyrost (do ~106K/s) i wyraźnie większy narzut na CPU oraz nierównomierność (`Data Skew`), co jest spójne z ograniczeniem 4 partycji wejściowego topiku.
 
-**DO UZUPEŁNIENIA: wykładnia wyników po dostarczeniu pomiarów.**
+Backpressure rośnie wraz z ciężarem scenariusza C (szczególnie na operatorze źródłowym), ale nie powoduje załamania potoku: `Records In/s` i `Records Out/s` pozostają blisko siebie. Oznacza to, że pipeline pozostaje stabilny, choć przy najwyższych poziomach równoległości koszt dalszego skalowania staje się coraz mniej korzystny.
 
 ---
 
@@ -488,11 +509,12 @@ Projekt demonstracyjny pokazuje pełną ścieżkę przetwarzania strumieniowego:
 
 Kluczową implementacją jest 20-elementowa średnia krocząca per `sensor_id`, a nie Event Time, okna czasowe ani operacje batch. Każdy czujnik ma osobny stan przechowywany przez `KeyedProcessFunction`, co ilustruje, dlaczego `keyBy` jest istotny dla poprawnego rozdzielenia stanu.
 
-**DO UZUPEŁNIENIA: rzeczywisty wpływ równoległości na throughput po wykonaniu eksperymentów A i B.**
+Zrealizowane scenariusze potwierdzają dwa praktyczne punkty:
 
-**DO UZUPEŁNIENIA: rzeczywisty wpływ CPU i backpressure po wykonaniu eksperymentów A i B.**
+1. Dla stałego tempa wejścia (`A`, `B`) parallelism głównie poprawia rozłożenie pracy między hosty, a nie maksymalny throughput.
+2. Dla backlogu (`C`) parallelism realnie zwiększa przepustowość, ale z malejącym zwrotem przy `p > liczba partycji`.
 
-**DO UZUPEŁNIENIA: porównanie przetwarzania streamingu i danych zgromadzonych po wykonaniu eksperymentu C.**
+Wartość demonstracyjna projektu polega więc nie na „rekordach wydajności”, ale na czytelnym pokazaniu zależności: **jak konfiguracja równoległości wpływa na dystrybucję obciążeń i na granice skalowania w rzeczywistym DataStreamie Flinka**.
 
 ### Możliwe kierunki rozwoju
 
@@ -511,43 +533,18 @@ Następujące elementy są możliwymi kierunkami rozwoju i nie są obecnie zaimp
 
 ## 9. Materiały graficzne i ich opisy
 
-**PLACEHOLDER: RYSUNEK 1 – Architektura środowiska demonstracyjnego. Trzy fizyczne komputery, sieć LAN, kontenery Kafki i Flinka, worker node'y oraz monitorowanie.**
+W artykule wykorzystano następujące materiały z katalogu `docs/assets`:
 
-**PLACEHOLDER: RYSUNEK 2 – Widok instalacji fizycznej. Rzeczywiste podłączenia, modele urządzeń i topologia sieci.**
+- uruchomienie środowiska: `kafka_ui.png`, `flink_ui.png`, `grafana_init_data.png`, `grafana_init_hardware.png`,
+- eksperyment A: `a1/*`, `a2/*`,
+- eksperyment B: `b1/*`, `b2/*`, `b3/*`,
+- eksperyment C: `c1/*`, `c2/*`, `c3/*`, `c4/*`.
 
-**PLACEHOLDER: RYSUNEK 3 – Przepływ danych. Źródło Python, `sensor-data`, `KafkaSource`, transformacje, `KafkaSink` i `sensor-processed`.**
+Każdy scenariusz eksperymentalny zawiera zestaw trzech zrzutów:
 
-**PLACEHOLDER: RYSUNEK 4 – Graf wykonania joba z Flink Web UI. Subtaski parsera, agregacji i sinka przy faktycznym parallelism.**
-
-**PLACEHOLDER: ZRZUT EKRANU 1 – Kafka UI. Tematy i partycje.**
-
-**PLACEHOLDER: ZRZUT EKRANU 2 – Flink Web UI. Dashboard joba i wykres w czasie.**
-
-**PLACEHOLDER: ZRZUT EKRANU 3 – Grafana. Data Processing i Load Distribution.**
-
-**PLACEHOLDER: ZRZUT EKRANU 4 – Grafana. Hardware Monitoring dla wszystkich hostów.**
-
-**PLACEHOLDER: TABELA 1 – Wyniki eksperymentu A.**
-
-**PLACEHOLDER: TABELA 2 – Wyniki eksperymentu B.**
-
-**PLACEHOLDER: TABELA 3 – Wyniki eksperymentu C.**
-
-**PLACEHOLDER: WYKRES 1 – Throughput eksperymentu A.**
-
-**PLACEHOLDER: WYKRES 2 – Wykorzystanie CPU eksperymentu A.**
-
-**PLACEHOLDER: WYKRES 3 – Zasoby TaskManagerów eksperymentu A.**
-
-**PLACEHOLDER: WYKRES 4 – Throughput eksperymentu B.**
-
-**PLACEHOLDER: WYKRES 5 – Wykorzystanie CPU eksperymentu B.**
-
-**PLACEHOLDER: WYKRES 6 – Zasoby TaskManagerów eksperymentu B.**
-
-**PLACEHOLDER: WYKRES 7 – Lag i throughput eksperymentu C.**
-
-**PLACEHOLDER: WYKRES 8 – Czas przetwarzania backlogu eksperymentu C.**
+1. Flink Web UI (stan joba i parallelism operatorów),
+2. Grafana: Data Processing + Load Distribution (throughput i podział obciążenia),
+3. Grafana: Hardware Monitoring (CPU/RAM/sieć/dysk workerów).
 
 ---
 
@@ -583,11 +580,7 @@ Wartości do potwierdzenia przed ostatecznym opublikowaniem artykułu:
 
 1. rzeczywiste nazwy i identyfikatory hostów,
 2. rzeczywiste parametry sieciowe i przepustowość LAN,
-3. liczba powtórzeń i długość każdego eksperymentu,
+3. długość każdego scenariusza i moment wykonania zrzutów,
 4. metoda pomiaru end-to-end latency,
-5. wynikowe throughput, CPU, Busy Time i backpressure,
-6. wykorzystanie slotów i rzeczywiste rozmieszczenie subtasków,
-7. rzeczywiste czasy przetwarzania backlogu,
-8. zrzuty ekranu Kafki, Flink Web UI i Grafany,
-9. wykresy throughput i wykorzystania zasobów,
-10. wyniki porównania streaming i danych zgromadzonych.
+5. zakres niepewności pomiarów (jednokrotne uruchomienia, bez serii powtórzeń),
+6. ewentualne dodatkowe metryki opóźnień i lagu Kafki, jeśli będą wymagane w finalnej wersji.

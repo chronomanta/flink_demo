@@ -806,7 +806,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "100 * ( 1 - avg by (node) ( rate(node_cpu_seconds_total{job=\"node\",mode=\"idle\",node=~\"$node\"}[1m]) ) )",
+          "expr": "100 * ( 1 - avg by (node) ( rate(node_cpu_seconds_total{job=\"node\",mode=\"idle\",node=~\"$node\",node=~\"worker-node-.*\"}[1m]) ) )",
           "legendFormat": "{{node}}",
           "range": true,
           "refId": "A"
@@ -856,7 +856,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "100 * ( 1 - rate(node_cpu_seconds_total{job=\"node\",mode=\"idle\",node=~\"$node\"}[1m]) )",
+          "expr": "100 * ( 1 - rate(node_cpu_seconds_total{job=\"node\",mode=\"idle\",node=~\"$node\",node=~\"worker-node-.*\"}[1m]) )",
           "legendFormat": "{{node}} cpu{{cpu}}",
           "range": true,
           "refId": "A"
@@ -907,7 +907,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "100 * ( 1 - ( node_memory_MemAvailable_bytes{job=\"node\",node=~\"$node\"} / node_memory_MemTotal_bytes{job=\"node\",node=~\"$node\"} ) )",
+          "expr": "100 * ( 1 - ( node_memory_MemAvailable_bytes{job=\"node\",node=~\"$node\",node=~\"worker-node-.*\"} / node_memory_MemTotal_bytes{job=\"node\",node=~\"$node\",node=~\"worker-node-.*\"} ) )",
           "legendFormat": "{{node}}",
           "range": true,
           "refId": "A"
@@ -926,7 +926,7 @@
           "color": {
             "mode": "palette-classic"
           },
-          "unit": "gbytes",
+          "unit": "suffix:GiB",
           "decimals": 2
         },
         "overrides": []
@@ -956,7 +956,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "( node_memory_MemTotal_bytes{job=\"node\",node=~\"$node\"} - node_memory_MemAvailable_bytes{job=\"node\",node=~\"$node\"} ) / 1024^3",
+          "expr": "( node_memory_MemTotal_bytes{job=\"node\",node=~\"$node\",node=~\"worker-node-.*\"} - node_memory_MemAvailable_bytes{job=\"node\",node=~\"$node\",node=~\"worker-node-.*\"} ) / 1024^3",
           "legendFormat": "{{node}}",
           "range": true,
           "refId": "A"
@@ -975,7 +975,7 @@
           "color": {
             "mode": "palette-classic"
           },
-          "unit": "none",
+          "unit": "suffix:MiB/s",
           "min": 0,
           "decimals": 1
         },
@@ -1005,14 +1005,14 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "sum by (node) ( rate(node_network_receive_bytes_total{job=\"node\",node=~\"$node\",device!~\"lo|docker.*|veth.*|br.*\"}[1m]) ) / 1024^2",
+          "expr": "sum by (node) ( rate(node_network_receive_bytes_total{job=\"node\",node=~\"$node\",node=~\"worker-node-.*\",device!~\"lo|docker.*|veth.*|br.*\"}[1m]) ) / 1024^2",
           "legendFormat": "{{node}} RX",
           "range": true,
           "refId": "A"
         },
         {
           "editorMode": "code",
-          "expr": "sum by (node) ( rate(node_network_transmit_bytes_total{job=\"node\",node=~\"$node\",device!~\"lo|docker.*|veth.*|br.*\"}[1m]) ) / 1024^2",
+          "expr": "sum by (node) ( rate(node_network_transmit_bytes_total{job=\"node\",node=~\"$node\",node=~\"worker-node-.*\",device!~\"lo|docker.*|veth.*|br.*\"}[1m]) ) / 1024^2",
           "legendFormat": "{{node}} TX",
           "range": true,
           "refId": "B"
@@ -1032,7 +1032,7 @@
           "color": {
             "mode": "palette-classic"
           },
-          "unit": "binBps",
+          "unit": "suffix:MiB/s",
           "decimals": 2
         },
         "overrides": []
@@ -1062,14 +1062,14 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "sum by (node) ( rate(node_disk_read_bytes_total{job=\"node\",node=~\"$node\",device!~\"loop.*|ram.*\"}[1m]) ) / 1024^2",
+          "expr": "sum by (node) ( rate(node_disk_read_bytes_total{job=\"node\",node=~\"$node\",node=~\"worker-node-.*\",device!~\"loop.*|ram.*\"}[1m]) ) / 1024^2",
           "legendFormat": "{{node}} read",
           "range": true,
           "refId": "A"
         },
         {
           "editorMode": "code",
-          "expr": "sum by (node) ( rate(node_disk_written_bytes_total{job=\"node\",node=~\"$node\",device!~\"loop.*|ram.*\"}[1m]) ) / 1024^2",
+          "expr": "sum by (node) ( rate(node_disk_written_bytes_total{job=\"node\",node=~\"$node\",node=~\"worker-node-.*\",device!~\"loop.*|ram.*\"}[1m]) ) / 1024^2",
           "legendFormat": "{{node}} write",
           "range": true,
           "refId": "B"
@@ -1117,21 +1117,21 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "node_load1{job=\"node\",node=~\"$node\"}",
+          "expr": "node_load1{job=\"node\",node=~\"$node\",node=~\"worker-node-.*\"}",
           "legendFormat": "{{node}} load1",
           "range": true,
           "refId": "A"
         },
         {
           "editorMode": "code",
-          "expr": "node_load5{job=\"node\",node=~\"$node\"}",
+          "expr": "node_load5{job=\"node\",node=~\"$node\",node=~\"worker-node-.*\"}",
           "legendFormat": "{{node}} load5",
           "range": true,
           "refId": "B"
         },
         {
           "editorMode": "code",
-          "expr": "node_load15{job=\"node\",node=~\"$node\"}",
+          "expr": "node_load15{job=\"node\",node=~\"$node\",node=~\"worker-node-.*\"}",
           "legendFormat": "{{node}} load15",
           "range": true,
           "refId": "C"
@@ -1139,83 +1139,6 @@
       ],
       "title": "System Load (1/5/15)",
       "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "DOWN",
-                  "color": "red",
-                  "index": 1
-                },
-                "1": {
-                  "text": "UP",
-                  "color": "green",
-                  "index": 0
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          },
-          "unit": "none"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 7,
-        "w": 8,
-        "x": 0,
-        "y": 74
-      },
-      "id": 25,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "up{job=\"node\",node=~\"$node\"}",
-          "legendFormat": "{{node}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Host Availability (Node Exporter)",
-      "type": "stat"
     },
     {
       "datasource": {
@@ -1273,8 +1196,8 @@
       },
       "gridPos": {
         "h": 7,
-        "w": 16,
-        "x": 8,
+        "w": 24,
+        "x": 0,
         "y": 74
       },
       "id": 26,
