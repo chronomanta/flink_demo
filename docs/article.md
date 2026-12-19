@@ -301,93 +301,41 @@ Job uruchamia:
 
 `ProcessedSensorEvent` jest rekordem reprezentującym wynik przetwarzania, który zawiera dodatkowe pola: średnią temperaturę i oznaczenie anomalii.
 
-### 5.3. `KafkaSource` i deserializacja
+### 5.3. Pipeline DataStream: od danych wejściowych do danych wynikowych
 
-Źródło jest budowane przy użyciu buildera `KafkaSource<String>`:
+W tej implementacji najważniejszy jest pełny przepływ logiczny, a nie pojedyncza instrukcja kodu. Pipeline można opisać jako ciąg kroków DataStream:
 
-```java
-KafkaSource.<String>builder()
-    .setBootstrapServers(bootstrapServers)
-    .setTopics(inputTopic)
-    .setGroupId("flink-iot-demo")
-    .setStartingOffsets(
-        OffsetsInitializer.committedOffsets(
-            OffsetResetStrategy.EARLIEST))
-    .setProperty("commit.offsets.on.checkpoint", "true")
-    .setValueOnlyDeserializer(new SimpleStringSchema())
-    .build();
-```
+1. **Source** – job pobiera surowe zdarzenia tekstowe z Kafki (`KafkaSource`) z topiku `sensor-data`.
+2. **Transformations** – surowy JSON jest mapowany do modelu `SensorEvent`, a rekordy niepoprawne są odrzucane.
+3. **`keyBy(sensor_id)`** – strumień jest partycjonowany logicznie po identyfikatorze czujnika, dzięki czemu wszystkie rekordy jednego czujnika trafiają do tego samego kontekstu klucza.
+4. **Process Function** – dla każdego klucza wykonywane są obliczenia stanu i oznaczanie anomalii.
+5. **Sink** – wynikowy model `ProcessedSensorEvent` jest zapisywany do topiku `sensor-processed` przez `KafkaSink`.
 
-Nie wykonuje to od razu mapowania JSON. Surowy JSON trafia do `SensorEventParser`, który korzysta z `JsonSerde.fromString(...)`. `JsonSerde` używa Jackson `ObjectMapper` z wyłączoną informacją o nieznanych polach.
+Najważniejszy komponent Flinka w tym miejscu to `keyBy` wraz z przetwarzaniem kluczowanym. To właśnie ten mechanizm pozwala utrzymywać osobny stan dla każdego `sensor_id` i wykonywać obliczenia, które zależą od historii danego czujnika.
 
-### 5.4. Walidacja danych
+Poniżej skrócona mapa klas i odpowiedzialności:
 
-`SensorEventParser` implementuje `FlatMapFunction<String, SensorEvent>`. Prawidłowy rekord musi mieć niepuste pola `sensor_id`, `building_id`, `room_id` i `timestamp`.
+- `flink-job/src/main/java/pl/demo/flink/SensorStreamJob.java` (`pl.demo.flink.SensorStreamJob`) – budowa i uruchomienie całego pipeline’u,
+- `flink-job/src/main/java/pl/demo/flink/processing/SensorEventParser.java` (`pl.demo.flink.processing.SensorEventParser`) – parsowanie JSON i walidacja rekordów,
+- `flink-job/src/main/java/pl/demo/flink/processing/SensorEventAggregator.java` (`pl.demo.flink.processing.SensorEventAggregator`) – logika stanowa per czujnik,
+- `flink-job/src/main/java/pl/demo/flink/processing/SensorIdKeySerializationSchema.java` – serializacja klucza rekordu wyjściowego,
+- `flink-job/src/main/java/pl/demo/flink/processing/ProcessedSensorEventSerializationSchema.java` – serializacja wartości rekordu wyjściowego,
+- `flink-job/src/main/java/pl/demo/flink/utils/JsonSerde.java` – wspólna serializacja/deserializacja JSON,
+- `flink-job/src/main/java/pl/demo/flink/model/SensorEvent.java` i `flink-job/src/main/java/pl/demo/flink/model/ProcessedSensorEvent.java` – modele wejścia i wyjścia.
 
-Wykonywane są również zakresy:
+### 5.4. `SensorEventAggregator` – kluczowa logika biznesowa joba
 
-- temperatura od -50 do 80,
-- wilgotność od 0 do 100,
-- ciśnienie od 300 do 1200.
+`SensorEventAggregator` to centralny punkt logiki przetwarzania. Klasa działa jako `KeyedProcessFunction`, więc pracuje osobno dla każdego `sensor_id`.
 
-Niepoprawny JSON lub rekord poza zakresem jest pomijany i rejestrowany jako ostrzeżenie. Walidacja nie usuwa duplikatów, nie sprawdza zgodności znacznika czasu i nie przewiduje opóźnionych zdarzeń.
+W praktyce odpowiada za trzy rzeczy:
 
-### 5.5. Transformacja i `keyBy`
+1. utrzymanie krótkiej historii pomiarów temperatury per czujnik,
+2. obliczenie średniej kroczącej temperatury na podstawie tej historii,
+3. oznaczenie prostych anomalii, gdy bieżąca temperatura przekracza próg 30°C.
 
-Strumień surowych tekstów jest przekształcany w strumień obiektów:
+Implementacja utrzymuje okno 20 ostatnich temperatur dla klucza i równolegle przechowuje ich sumę, aby obliczenie średniej było tanie obliczeniowo. Każdy nowy rekord aktualizuje stan danego czujnika i od razu generuje rekord wynikowy.
 
-```java
-DataStream<String> rawEvents = env.fromSource(
-    source,
-    WatermarkStrategy.noWatermarks(),
-    "kafka-sensor-source");
-
-DataStream<SensorEvent> parsedEvents = rawEvents
-    .flatMap(new SensorEventParser())
-    .name("parse-and-validate-events");
-
-DataStream<ProcessedSensorEvent> processedEvents =
-    parsedEvents
-        .keyBy(SensorEvent::sensorId)
-        .process(new SensorEventAggregator())
-        .name("stateful-sensor-aggregation");
-```
-
-`keyBy(SensorEvent::sensorId)` wyznacza jedną partycję klucza dla identyfikatora czujnika. Wszystkie rekordy tego samego `sensor_id` trafiają do tego samego subtasku kluczowanego operatora w ramach bieżącej konfiguracji Flinka. Oznacza to, że stan temperatury danego czujnika nie jest dzielony pomiędzy kilka subtasków tego operatora.
-
-Rozdzielenie nie gwarantuje równych obciążeń. Jeśli jeden czujnik produkuje znacznie więcej rekordów, odpowiadający mu klucz może tworzyć wąskie gardło.
-
-### 5.6. `KeyedProcessFunction` i stan
-
-`SensorEventAggregator` tworzy w metodzie `open` dwa stany:
-
-- `ListStateDescriptor<>("recent-temperatures", Double.class)`,
-- `ValueStateDescriptor<>("temperature-window-sum", Double.class)`.
-
-Dla każdego klucza operator:
-
-1. odczytuje wcześniejsze do 20 temperatur,
-2. dodaje bieżącą temperaturę,
-3. usuwa najstarszą temperaturę, gdy przekroczony zostanie limit 20,
-4. aktualizuje sumę i listę,
-5. dzieli sumę przez liczbę przechowywanych temperatur,
-6. oznacza anomalię, gdy bieżąca temperatura przekracza 30°C.
-
-Wartość średnia jest średnią kroczącą po ostatnich 20 pomiarach tego czujnika. Jest to stanowy mechanizm 20-elementowego okna liczonego ręcznie przez klasę, a nie API okien czasowych Flinka.
-
-Opis anomalii w wyniku to stały tekst `Temperature above 30C`. Gdy anomalii nie ma, pole zawiera pusty łańcuch.
-
-### 5.8. `KafkaSink` i zapis wyników
-
-Sink jest zbudowany z:
-
-- `setBootstrapServers(bootstrapServers)`,
-- tematu wyjściowego,
-- `SensorIdKeySerializationSchema`,
-- `ProcessedSensorEventSerializationSchema`,
-- delivery guarantee `AT_LEAST_ONCE`.
-
-Klucz rekordów jest zakodowany jako UTF-8 wartość `sensor_id`. Wartość jest serializowana przez Jackson do JSON. Dokumentacja nie potwierdza dokładnie-once end-to-end: Flink używa `AT_LEAST_ONCE`, a sama konfiguracja commitu offsetów i checkpointów nie jest równoważna implementacji transakcyjnego exact-once do Kafki.
+To klasyczny przykład jednego z podstawowych wzorców stream processingu: przetwarzania stanowego per klucz (`keyed state`). W takim podejściu wynik nie zależy wyłącznie od bieżącego zdarzenia, ale od sekwencji wcześniejszych pomiarów dla tego samego klucza.
 
 **PLACEHOLDER: RYSUNEK 4 – Graf wykonania joba. Graf z `kafka-sensor-source`, `parse-and-validate-events`, `stateful-sensor-aggregation` i `kafka-sensor-sink`; podzielić według rzeczywistych subtasków i slotów.**
 
