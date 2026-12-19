@@ -10,10 +10,10 @@ First Apache Flink demo job (DataStream API) for the pipeline:
 - parses and validates records (`SensorEvent`),
 - skips invalid records and logs warnings,
 - groups data by `sensor_id` (`keyBy`),
-- performs stateful per-sensor processing (`ValueState`):
-  - measurement count,
-  - temperature sum,
-  - average temperature,
+- performs stateful per-sensor processing:
+  - keeps the latest 20 temperatures for each sensor (`ListState`),
+  - tracks the rolling temperature sum (`ValueState`),
+  - calculates the current rolling average temperature,
   - anomaly detection (`temperature > 30°C`),
 - writes JSON output to topic `sensor-processed` through `KafkaSink` (AT_LEAST_ONCE),
 - uses `sensor_id` as the output Kafka record key.
@@ -48,10 +48,13 @@ Using Flink CLI (on the JobManager host):
 flink run -m 192.168.0.100:8081 /path/to/flink-job/target/flink-job-0.1.0-SNAPSHOT.jar
 ```
 
-Optionally override arguments:
+The job does not read positional command-line arguments. Override configuration with environment variables:
 
 ```bash
-flink run -m 192.168.0.100:8081 /path/to/flink-job/target/flink-job-0.1.0-SNAPSHOT.jar 192.168.0.100:9092 sensor-data sensor-processed
+export KAFKA_BOOTSTRAP_SERVERS=192.168.0.100:9092
+export KAFKA_INPUT_TOPIC=sensor-data
+export KAFKA_OUTPUT_TOPIC=sensor-processed
+flink run -m 192.168.0.100:8081 /path/to/flink-job/target/flink-job-0.1.0-SNAPSHOT.jar
 ```
 
 Alternative: upload the JAR via Flink Web UI (`http://192.168.0.100:8081`) and start the job there.

@@ -17,7 +17,8 @@ This document defines the test plan for the demo environment.
 2. **Parallelism = 2**
    - parallel execution distributed across TaskManagers.
 3. **Parallelism = 4**
-   - fuller utilization of `sensor-data` partitions (4 partitions).
+   - fuller utilization of `sensor-data` partitions (4 partitions),
+   - requires 4 available task slots across the cluster.
 
 ## Metrics to Collect
 

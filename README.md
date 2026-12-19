@@ -8,8 +8,8 @@ The environment is intentionally simple: **no HA, no production security hardeni
 
 - **Control node (`192.168.0.100`)**:
   - Kafka 4.4.0 (single-node KRaft)
-  - Flink JobManager 2.1.1
-  - Kafka UI
+  - Flink JobManager 2.3.1
+  - Kafka UI (`http://192.168.0.100:8080`)
   - Prometheus
   - Grafana
   - Node Exporter
@@ -34,16 +34,18 @@ Data flow:
 
 ## Startup
 
-0. Set your own IP values in `.env` files (sample values are provided by default):
+0. Set your own values in `.env` files (sample values are provided by default):
    - `docker/latte-panda/.env`
    - `docker/hp-t620-1/.env`
    - `docker/hp-t620-2/.env`
+   - Control hosts use `CONTROL_NODE_IP`; worker hosts use `TASKMANAGER_IP`.
+   - Grafana credentials use `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD`.
 1. **Control node (Kafka + JobManager host)**
-   - start `docker/latte-panda/docker-compose.yml`
+   - run `cd docker/latte-panda && docker compose --env-file .env up -d`
 2. **Worker node #1 (TaskManager)**
-   - start `docker/hp-t620-1/docker-compose.yml`
+   - run `cd docker/hp-t620-1 && docker compose --env-file .env up -d`
 3. **Worker node #2 (TaskManager)**
-   - start `docker/hp-t620-2/docker-compose.yml`
+   - run `cd docker/hp-t620-2 && docker compose --env-file .env up -d`
 4. Prometheus will be available at `http://192.168.0.100:9090`.
 5. Grafana will be available at `http://192.168.0.100:3000`.
 6. Run the generator and Flink job from `generator/` and `flink-job/`.

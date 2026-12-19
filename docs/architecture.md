@@ -30,6 +30,7 @@ This is **not a production environment**: no HA, no hardened security, and no re
 +-------------+---------------------------------------------------+------------+
 | 192.168.0.100 (Control node)                                                  |
 | - Kafka :9092                                                                 |
+| - Kafka UI :8080                                                              |
 | - Flink JobManager :8081                                                      |
 | - Flink metrics :9250                                                         |
 | - Prometheus :9090  <---- scrapes :9250 (Flink) and :9100 (Node Exporter)   |
@@ -53,8 +54,8 @@ This is **not a production environment**: no HA, no hardened security, and no re
 
 - **Control node (`192.168.0.100`)**
   - Apache Kafka 4.4.0 (single-node KRaft)
-  - Flink JobManager 2.1.1
-  - Kafka UI
+  - Flink JobManager 2.3.1
+  - Kafka UI (`http://192.168.0.100:8080`)
   - Prometheus (`http://192.168.0.100:9090`)
   - Grafana (`http://192.168.0.100:3000`)
   - Node Exporter (`http://192.168.0.100:9100/metrics`)
@@ -70,7 +71,7 @@ IP addresses in this document are examples. Replace them with values matching yo
 
 ## Flink Monitoring (Prometheus)
 
-Flink 2.1.1 uses Prometheus Reporter:
+Flink 2.3.1 uses Prometheus Reporter:
 
 - `metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory`
 - `metrics.reporter.prom.port: 9250`
