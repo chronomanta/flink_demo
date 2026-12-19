@@ -287,19 +287,6 @@ Klasa `pl.demo.flink.SensorStreamJob` zawiera metodę `main` i jest ustawiona ja
 - `KAFKA_INPUT_TOPIC`,
 - `KAFKA_OUTPUT_TOPIC`.
 
-Dla każdego braku zmiennej klasa joba ma wartości domyślne `192.168.0.100:9092`, `sensor-data` i `sensor-processed`. Dla właściwej instalacji należy podać jej control node przez zmienną `KAFKA_BOOTSTRAP_SERVERS`. Identyfikator grupy konsumenckiej jest stały i wynosi `flink-iot-demo`.
-
-```java
-final String bootstrapServers = System.getenv()
-        .getOrDefault("KAFKA_BOOTSTRAP_SERVERS",
-                      "192.168.0.100:9092");
-final String inputTopic = System.getenv()
-        .getOrDefault("KAFKA_INPUT_TOPIC", "sensor-data");
-final String outputTopic = System.getenv()
-        .getOrDefault("KAFKA_OUTPUT_TOPIC",
-                      "sensor-processed");
-```
-
 Job uruchamia:
 
 - checkpoint co 10 sekund,
@@ -308,23 +295,11 @@ Job uruchamia:
 - zapis commitu offsetów Kafki przy checkpointach,
 - delivery guarantee `AT_LEAST_ONCE` po stronie KafkaSink.
 
-### 5.2. Model `SensorEvent`
+### 5.2. Model
 
-`SensorEvent` jest rekordem Java i reprezentuje wejściowy pomiar. Adnotacje Jacksona mapują pola JSON z nazwami zawierającymi podkreślenia na pola Java:
+`SensorEvent` jest rekordem reprezentującym wejściowy pomiar.
 
-```java
-public record SensorEvent(
-    @JsonProperty("sensor_id") String sensorId,
-    @JsonProperty("building_id") String buildingId,
-    @JsonProperty("room_id") String roomId,
-    @JsonProperty("timestamp") String timestamp,
-    double temperature,
-    double humidity,
-    double pressure
-) implements Serializable {}
-```
-
-Rekord jest typem danych przekazywanym pomiędzy parserem, `keyBy` i procesorem agregującym.
+`ProcessedSensorEvent` jest rekordem reprezentującym wynik przetwarzania, który zawiera dodatkowe pola: średnią temperaturę i oznaczenie anomalii.
 
 ### 5.3. `KafkaSource` i deserializacja
 
@@ -401,29 +376,6 @@ Dla każdego klucza operator:
 Wartość średnia jest średnią kroczącą po ostatnich 20 pomiarach tego czujnika. Jest to stanowy mechanizm 20-elementowego okna liczonego ręcznie przez klasę, a nie API okien czasowych Flinka.
 
 Opis anomalii w wyniku to stały tekst `Temperature above 30C`. Gdy anomalii nie ma, pole zawiera pusty łańcuch.
-
-### 5.7. Model `ProcessedSensorEvent`
-
-Model wyjściowy rozszerza informacje wejściowe o dwa pola:
-
-```java
-public record ProcessedSensorEvent(
-    @JsonProperty("sensor_id") String sensorId,
-    @JsonProperty("building_id") String buildingId,
-    @JsonProperty("room_id") String roomId,
-    @JsonProperty("timestamp") String timestamp,
-    double temperature,
-    double humidity,
-    double pressure,
-    @JsonProperty("average_temperature")
-    double averageTemperature,
-    boolean anomaly,
-    @JsonProperty("anomaly_description")
-    String anomalyDescription
-) implements Serializable {}
-```
-
-Wartości wejściowe są kopiowane do wyniku. Dwa nowe pola przedstawiają średnią kroczącą i wynik prostego progu temperatury.
 
 ### 5.8. `KafkaSink` i zapis wyników
 
