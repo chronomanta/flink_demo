@@ -215,7 +215,7 @@ Kafka pełni rolę bufora i źródła dla przetwarzania strumieniowego. Oba topi
 
 Cztery partycje umożliwiają równoległość odczytu i zapisów z partycjonowaniem przez klucz `sensor_id`. Dzięki temu rekordy tego samego czujnika trafiają do tej samej partycji i, w sposób logiczny, do tego samego kontekstu stanu w przetwarzaniu kluczowanym. Liczba partycji nie narzuca natomiast identycznej liczby subtasków na pozostałych operatorach pipeline’u.
 
-W trybie jednowęzłowym KRaft wszystkie dane replikowane są lokalnie w ramach tego jednego węzła. Oznacza to, że przy większej ilości danych ograniczenia mogą być obserwowane na maszynie kontrolnej i w sieci ze względu na przepustowość i wydajność brokera.
+W jednowęzłowej konfiguracji Kafki KRaft wszystkie partycje przechowywane są na jednym brokerze, a współczynnik replikacji równy 1 oznacza brak dodatkowych kopii danych. Takie rozwiązanie upraszcza konfigurację demonstracyjną, ale nie zapewnia odporności na awarię brokera. Przy dużej ilości danych ograniczeniem może być również wydajność dysku, CPU i interfejsu sieciowego maszyny, na której działa Kafka.
 
 ### 4.4. Apache Flink
 
