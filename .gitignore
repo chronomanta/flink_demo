@@ -1,0 +1,14 @@
+# IDE
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Maven / Java
+target/
+*.class
+
+# OS
+.DS_Store

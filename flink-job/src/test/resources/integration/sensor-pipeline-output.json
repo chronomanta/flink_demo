@@ -1,0 +1,422 @@
+[
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:00Z",
+    "average_temperature": 20.0,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:00Z",
+    "average_temperature": 15.0,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:01Z",
+    "average_temperature": 20.5,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:01Z",
+    "average_temperature": 15.5,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:02Z",
+    "average_temperature": 21.0,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:02Z",
+    "average_temperature": 16.0,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:03Z",
+    "average_temperature": 21.5,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:03Z",
+    "average_temperature": 16.5,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:04Z",
+    "average_temperature": 22.0,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:04Z",
+    "average_temperature": 17.0,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:05Z",
+    "average_temperature": 22.5,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:05Z",
+    "average_temperature": 17.5,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:06Z",
+    "average_temperature": 23.0,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:06Z",
+    "average_temperature": 18.0,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:07Z",
+    "average_temperature": 23.5,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:07Z",
+    "average_temperature": 18.5,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:08Z",
+    "average_temperature": 24.0,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:08Z",
+    "average_temperature": 19.0,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:09Z",
+    "average_temperature": 24.5,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:09Z",
+    "average_temperature": 19.5,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:10Z",
+    "average_temperature": 25.0,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:10Z",
+    "average_temperature": 20.0,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:11Z",
+    "average_temperature": 25.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:11Z",
+    "average_temperature": 20.5,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:12Z",
+    "average_temperature": 26.0,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:12Z",
+    "average_temperature": 21.0,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:13Z",
+    "average_temperature": 26.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:13Z",
+    "average_temperature": 21.5,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:14Z",
+    "average_temperature": 27.0,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:14Z",
+    "average_temperature": 22.0,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:15Z",
+    "average_temperature": 27.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:15Z",
+    "average_temperature": 22.5,
+    "anomaly": false,
+    "anomaly_description": ""
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:16Z",
+    "average_temperature": 28.0,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:16Z",
+    "average_temperature": 23.0,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:17Z",
+    "average_temperature": 28.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:17Z",
+    "average_temperature": 23.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:18Z",
+    "average_temperature": 29.0,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:18Z",
+    "average_temperature": 24.0,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:19Z",
+    "average_temperature": 29.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:19Z",
+    "average_temperature": 24.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:20Z",
+    "average_temperature": 30.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:20Z",
+    "average_temperature": 25.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:21Z",
+    "average_temperature": 31.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:21Z",
+    "average_temperature": 26.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:22Z",
+    "average_temperature": 32.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:22Z",
+    "average_temperature": 27.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:23Z",
+    "average_temperature": 33.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:23Z",
+    "average_temperature": 28.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:24Z",
+    "average_temperature": 34.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:24Z",
+    "average_temperature": 29.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:25Z",
+    "average_temperature": 35.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:25Z",
+    "average_temperature": 30.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:26Z",
+    "average_temperature": 36.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:26Z",
+    "average_temperature": 31.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:27Z",
+    "average_temperature": 37.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:27Z",
+    "average_temperature": 32.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:28Z",
+    "average_temperature": 38.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:28Z",
+    "average_temperature": 33.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-001",
+    "timestamp": "2026-12-21T12:00:29Z",
+    "average_temperature": 39.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  },
+  {
+    "sensor_id": "sensor-002",
+    "timestamp": "2026-12-21T12:00:29Z",
+    "average_temperature": 34.5,
+    "anomaly": true,
+    "anomaly_description": "Temperature above 30C"
+  }
+]

@@ -1,0 +1,542 @@
+[
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:00Z",
+    "temperature": 20.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:00Z",
+    "temperature": 15.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:01Z",
+    "temperature": 21.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:01Z",
+    "temperature": 16.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:02Z",
+    "temperature": 22.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:02Z",
+    "temperature": 17.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:03Z",
+    "temperature": 23.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:03Z",
+    "temperature": 18.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:04Z",
+    "temperature": 24.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:04Z",
+    "temperature": 19.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:05Z",
+    "temperature": 25.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:05Z",
+    "temperature": 20.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:06Z",
+    "temperature": 26.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:06Z",
+    "temperature": 21.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:07Z",
+    "temperature": 27.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:07Z",
+    "temperature": 22.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:08Z",
+    "temperature": 28.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:08Z",
+    "temperature": 23.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:09Z",
+    "temperature": 29.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:09Z",
+    "temperature": 24.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:10Z",
+    "temperature": 30.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:10Z",
+    "temperature": 25.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:11Z",
+    "temperature": 31.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:11Z",
+    "temperature": 26.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:12Z",
+    "temperature": 32.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:12Z",
+    "temperature": 27.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:13Z",
+    "temperature": 33.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:13Z",
+    "temperature": 28.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:14Z",
+    "temperature": 34.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:14Z",
+    "temperature": 29.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:15Z",
+    "temperature": 35.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:15Z",
+    "temperature": 30.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:16Z",
+    "temperature": 36.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:16Z",
+    "temperature": 31.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:17Z",
+    "temperature": 37.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:17Z",
+    "temperature": 32.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:18Z",
+    "temperature": 38.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:18Z",
+    "temperature": 33.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:19Z",
+    "temperature": 39.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:19Z",
+    "temperature": 34.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:20Z",
+    "temperature": 40.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:20Z",
+    "temperature": 35.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:21Z",
+    "temperature": 41.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:21Z",
+    "temperature": 36.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:22Z",
+    "temperature": 42.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:22Z",
+    "temperature": 37.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:23Z",
+    "temperature": 43.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:23Z",
+    "temperature": 38.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:24Z",
+    "temperature": 44.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:24Z",
+    "temperature": 39.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:25Z",
+    "temperature": 45.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:25Z",
+    "temperature": 40.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:26Z",
+    "temperature": 46.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:26Z",
+    "temperature": 41.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:27Z",
+    "temperature": 47.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:27Z",
+    "temperature": 42.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:28Z",
+    "temperature": 48.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:28Z",
+    "temperature": 43.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  },
+  {
+    "sensor_id": "sensor-001",
+    "building_id": "building-01",
+    "room_id": "room-01",
+    "timestamp": "2026-12-21T12:00:29Z",
+    "temperature": 49.0,
+    "humidity": 45.0,
+    "pressure": 1012.0
+  },
+  {
+    "sensor_id": "sensor-002",
+    "building_id": "building-02",
+    "room_id": "room-02",
+    "timestamp": "2026-12-21T12:00:29Z",
+    "temperature": 44.0,
+    "humidity": 50.0,
+    "pressure": 1008.0
+  }
+]
