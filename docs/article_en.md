@@ -279,13 +279,13 @@ The `pl.demo.flink.SensorStreamJob` class contains the `main` method and is conf
 - `KAFKA_INPUT_TOPIC`,
 - `KAFKA_OUTPUT_TOPIC`.
 
-The job configures:
+The job is configured to:
 
-- checkpoints every 10 seconds;
-- a 5-second minimum interval between checkpoints;
-- starts reading from committed offsets; if no committed offset is available, it starts from the earliest offset;
-- Kafka offset commits with checkpoints;
-- the `AT_LEAST_ONCE` delivery guarantee at the KafkaSink.
+- perform checkpoints every 10 seconds;
+- enforce a minimum interval of 5 seconds between checkpoints;
+- start reading from committed offsets, or from the earliest offset if no committed offset is available;
+- commit Kafka offsets as part of checkpointing;
+- use the `AT_LEAST_ONCE` delivery guarantee at the KafkaSink.
 
 Checkpointing allows the application state and read position to be restored after a failure. It is a recovery mechanism, but it is not equivalent to exactly-once delivery across the entire pipeline. Using `AT_LEAST_ONCE` in the KafkaSink means that records may be written again in certain situations, so the resulting pipeline does not guarantee exactly-once processing.
 
@@ -367,7 +367,7 @@ The panels in sections A and B show `No data`, which is consistent with the time
 **Grafana (part 2): Hardware Monitoring after infrastructure startup.**  
 The baseline CPU, RAM, network, and disk load is visible before the job starts, providing a reference point for later experiments.
 
-After the infrastructure starts, the Flink job JAR can be uploaded and the job submitted, and the data generator can be started:
+Once the infrastructure is running, upload the Flink job JAR, submit the job, and start the data generator:
 
 ![Uploading the JAR file in the Flink Web UI](assets/flink_upload_jar.png)
 
@@ -388,7 +388,7 @@ The Python generator publishes sensor readings to the Kafka input topic and begi
 
 ## 7. Experiments and Results Analysis
 
-### Experiment Methodology
+### 7.1. Experiment Methodology
 
 The experiments show how Flink distributes computations across nodes and how this affects their load. They are not controlled laboratory benchmarks, but comparisons of scenarios run on the same infrastructure.
 
@@ -442,7 +442,7 @@ The `parallelism=8` variant is diagnostic in nature. The four partitions in the 
 |---|---|
 | Records In/s and Records Out/s | data flow visible in Grafana and pipeline stability |
 | Records In/s per TaskManager | actual distribution of work between `worker-node-1` and `worker-node-2` |
-| Active Subtasks and Cluster Slots | number of parallel tasks Flink starts for a given `parallelism` |
+| Active Subtasks and Cluster Slots | number of active operator subtasks and available or occupied cluster slots |
 | CPU Usage [%] per host | impact of the load on worker hosts |
 | Backpressure and Busy Time | indication of flow restrictions and operator utilization |
 
@@ -535,11 +535,11 @@ In the backlog scenarios, the scale is substantially higher: approximately 43K/s
 
 ### 7.4. Results Analysis
 
-The results confirm the main objective of the project: Flink distributes computations across worker nodes, which is reflected in their resource utilization. This is visible in the `Records In / s by TaskManager` panels and in the hardware sections showing CPU/RAM usage.
+The results confirm the main objective of the project: Flink distributes computations across worker nodes, which is reflected in their resource utilization. This is visible in the `Records In/s by TaskManager` panels and in the hardware sections showing CPU/RAM usage.
 
-In Experiments A and B, increasing `parallelism` did not improve throughput because the generator maintained a constant input rate (approximately 1K/s and 15K/s, respectively). Consequently, these scenarios did not reach the throughput limit of one machine or the entire pipeline. Their main effect was to redistribute part of the work from one worker to two.
+In Experiments A and B, increasing `parallelism` did not improve throughput because the generator maintained a constant input rate (approximately 1K/s and 15K/s, respectively). Since the input rate was fixed, these scenarios do not establish the maximum throughput of a single machine or the entire pipeline. Their main effect was to redistribute part of the workload from one worker to two.
 
-The backlog scenario C showed the strongest scaling. The increase from approximately 43K/s at `p=1` to approximately 100K/s at `p=4` was substantial and clearly visible. Moving from `p=4` to `p=8` produced a smaller gain, reaching approximately 106K/s. In this variant, maximum CPU load reached 99%, indicating that the workers' computational resources were nearly fully utilized and helping to explain the limited additional throughput. The diminishing gains may also be associated with the four partitions in the input topic.
+The backlog scenario C showed the strongest scaling. The increase from approximately 43K/s at `p=1` to approximately 100K/s at `p=4` was substantial and clearly visible. Moving from `p=4` to `p=8` produced a smaller gain, reaching approximately 106K/s. In this variant, maximum CPU load reached 99%, indicating that the workers' computational resources were nearly fully utilized and helping to explain the limited additional throughput. The four partitions in the input topic may also have contributed to the diminishing gains, as they limit the number of source subtasks that can actively consume data.
 
 Backpressure increased with the load in scenario C (especially at the source operator), but did not cause the pipeline to collapse: `Records In/s` and `Records Out/s` remained close to one another. This means that the pipeline remained stable, although at the highest parallelism levels the cost of further scaling became less favorable.
 
@@ -572,13 +572,13 @@ The project's educational value therefore lies not in “performance records,”
 
 The following links describe Apache Flink models and mechanisms; the project values and configurations refer to version 2.3.1.
 
-- [Apache Flink — Main Documentation](https://nightlies.apache.org/flink/flink-docs-master/)
-- [Flink DataStream API](https://nightlies.apache.org/flink/flink-docs-master/docs/dev/datastream/overview/)
-- [Flink Architecture](https://nightlies.apache.org/flink/flink-docs-master/docs/deployment/overview/)
-- [Flink Kafka Connector](https://nightlies.apache.org/flink/flink-docs-master/docs/connectors/datastream/kafka/)
-- [Flink State and Fault Tolerance](https://nightlies.apache.org/flink/flink-docs-master/docs/dev/datastream/fault-tolerance/state/)
-- [Flink Checkpoints](https://nightlies.apache.org/flink/flink-docs-master/docs/dev/datastream/fault-tolerance/checkpointing/)
-- [Flink Parallelism](https://nightlies.apache.org/flink/flink-docs-master/docs/dev/datastream/execution/parallel_execution/)
+- [Apache Flink — Main Documentation](https://nightlies.apache.org/flink/flink-docs-release-2.3/)
+- [Flink DataStream API](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/dev/datastream/overview/)
+- [Flink Architecture](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/deployment/overview/)
+- [Flink Kafka Connector](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/connectors/datastream/kafka/)
+- [Flink State and Fault Tolerance](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/dev/datastream/fault-tolerance/state/)
+- [Flink Checkpoints](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/dev/datastream/fault-tolerance/checkpointing/)
+- [Flink Parallelism](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/dev/datastream/execution/parallel_execution/)
 
 ### Documentation for the Other Technologies Used
 
