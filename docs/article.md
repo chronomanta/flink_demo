@@ -318,7 +318,7 @@ Poniżej skrócona mapa klas i odpowiedzialności:
 
 `SensorEventAggregator` jest centralnym elementem logiki przetwarzania. Jako `KeyedProcessFunction` utrzymuje osobny stan dla każdego `sensor_id`. Odpowiada za przechowywanie 20 ostatnich pomiarów temperatury, obliczanie ich średniej kroczącej (SMA) oraz oznaczanie anomalii, gdy bieżąca temperatura przekracza 30°C.
 
-Jest to SMA (Simple Moving Average) liczone osobno dla każdego `sensor_id` z okna ostatnich 20 pomiarów, a nie z okna czasowego. Jeśli czujnik publikuje jeden pomiar na sekundę, okno obejmuje około 20 sekund; przy pomiarze raz na minutę obejmuje około 20 minut. Implementacja utrzymuje historię temperatur dla bieżącego klucza i równolegle przechowuje ich sumę, aby obliczenie średniej było tanie obliczeniowo.
+Jest to SMA (Simple Moving Average) liczone osobno dla każdego `sensor_id` z okna ostatnich 20 pomiarów, a nie z okna czasowego. Jeśli czujnik publikuje jeden pomiar na sekundę, okno obejmuje około 20 sekund; przy pomiarze raz na minutę obejmuje około 20 minut. Suma temperatur jest aktualizowana inkrementalnie, dzięki czemu samo obliczenie średniej nie wymaga ponownego sumowania całego okna.
 
 Każdy nowy rekord aktualizuje stan danego czujnika i od razu generuje rekord wynikowy:
 
@@ -538,7 +538,7 @@ Najważniejszy wniosek jest zgodny z celem artykułu: obliczenia faktycznie rozk
 
 W eksperymentach A i B zwiększanie `parallelism` nie podnosiło przepustowości, ponieważ generator utrzymywał stałe tempo wejścia (odpowiednio ~1K/s i ~15K/s). Tym samym te scenariusze nie dochodziły do granicy przepustowości jednej maszyny ani całego pipeline’u. Ich głównym efektem było dystrybucyjne przeniesienie części pracy z jednego workera na dwa.
 
-Najmocniej skaluje się scenariusz backlogowy C: wzrost z ~43K/s (`p=1`) do ~100K/s (`p=4`) jest duży i dobrze widoczny. Przejście z `p=4` do `p=8` daje już mniejszy przyrost (do ~106K/s). W tym wariancie maksymalne obciążenie CPU osiągnęło 99%, co wskazuje na bliskie pełnego wykorzystanie zasobów obliczeniowych workerów i pomaga interpretować niewielki dalszy wzrost przepustowości. Wynikowi towarzyszy też nierównomierność (`Data Skew`) oraz ograniczenie czterech partycji wejściowego topiku.
+Najmocniej skaluje się scenariusz backlogowy C: wzrost z ~43K/s (`p=1`) do ~100K/s (`p=4`) jest duży i dobrze widoczny. Przejście z `p=4` do `p=8` daje już mniejszy przyrost (do ~106K/s). W tym wariancie maksymalne obciążenie CPU osiągnęło 99%, co wskazuje na bliskie pełnego wykorzystanie zasobów obliczeniowych workerów i pomaga interpretować niewielki dalszy wzrost przepustowości. Zmniejszone przyrosty mogą być też związane z ograniczeniem czterech partycji wejściowego topiku.
 
 Backpressure rośnie wraz z ciężarem scenariusza C (szczególnie na operatorze źródłowym), ale nie powoduje załamania potoku: `Records In/s` i `Records Out/s` pozostają blisko siebie. Oznacza to, że pipeline pozostaje stabilny, choć przy najwyższych poziomach równoległości koszt dalszego skalowania staje się coraz mniej korzystny.
 
