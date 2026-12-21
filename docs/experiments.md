@@ -1,50 +1,54 @@
-# Experiment Plan (Flink Parallelism and Performance)
+# Experiment Plan (Flink Parallelism and Processing Rate)
 
-This document defines the test plan for the demo environment.
+This document describes the experiment scenarios used in the demo environment. The cluster has two TaskManagers with 4 task slots each.
 
 ## Scope
 
-- compare `parallelism = 1`, `2`, `4`,
-- measure throughput and latency,
+- compare `parallelism = 1`, `2`, `4`, and `8`,
+- observe input and output throughput,
 - observe operator placement across TaskManagers,
-- test behavior under different generator loads.
+- compare resource usage, active subtasks, backpressure, and busy time.
 
-## Parallelism Scenarios
+## Experiment A - Streaming at 1000 records/s
 
-1. **Parallelism = 1**
-   - baseline (minimum resources),
-   - reference point for later measurements.
-2. **Parallelism = 2**
-   - parallel execution distributed across TaskManagers.
-3. **Parallelism = 4**
-   - fuller utilization of `sensor-data` partitions (4 partitions),
-   - requires 4 available task slots across the cluster.
+| Scenario | Parallelism |
+|---:|---:|
+| A1 | 1 |
+| A2 | 2 |
 
-## Metrics to Collect
+The generator publishes at a target rate of approximately 1000 records/s. The pipeline processes incoming records continuously.
 
-- **Throughput**:
-  - input and output records per second.
-- **Latency**:
-  - end-to-end latency (generator -> sink).
-- **Resource usage**:
-  - CPU and RAM on control/worker hosts (for example `192.168.0.100`, `192.168.0.101`, `192.168.0.102`).
+## Experiment B - Streaming at 15000 records/s
 
-## Operator Placement Observation
+| Scenario | Parallelism |
+|---:|---:|
+| B1 | 1 |
+| B2 | 2 |
+| B3 | 4 |
 
-- check where subtasks are scheduled in the Flink UI,
-- record how evenly load is distributed across TaskManagers,
-- compare whether higher parallelism reduces bottlenecks.
+The generator publishes at a target rate of approximately 15000 records/s. The purpose is to compare operator placement and resource usage while keeping the generator load constant.
 
-## Generator Load Tests
+## Experiment C - Preloaded Kafka backlog
 
-Planned levels:
+| Scenario | Parallelism |
+|---:|---:|
+| C1 | 1 |
+| C2 | 2 |
+| C3 | 4 |
+| C4 | 8 |
 
-- **low** (for example 50 msg/s),
-- **medium** (for example 200 msg/s),
-- **high** (for example 500+ msg/s).
+Before starting the Flink job, the generator writes approximately 9 million records to `sensor-data`. The job then reads the backlog from Kafka, so this is streaming processing over previously accumulated data rather than a Batch API job.
 
-TODO (next phase):
+The input topic has 4 partitions. Parallelism 8 is diagnostic: source subtasks can use at most one subtask per available partition, while downstream operators may still have 8 subtasks.
 
-- define final load values,
-- add a results table template,
-- document the latency measurement method.
+## Metrics
+
+- `Records In/s` and `Records Out/s`,
+- `Records In/s per TaskManager`,
+- active subtasks and cluster slots,
+- CPU and memory usage,
+- backpressure and busy time.
+
+## Methodological Limitation
+
+Each scenario was executed once. The results describe the tested hardware and software configuration and do not quantify measurement variability or provide universal Apache Flink performance guarantees.

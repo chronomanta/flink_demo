@@ -101,6 +101,7 @@ Grafana uses Prometheus via `http://127.0.0.1:9090` and automatically loads the 
   - partition count: **4**.
 - **`sensor-processed`**:
   - output from the Flink job,
+  - partition count: **4**,
   - prepared for processed result consumers.
 
-In single-node KRaft mode, all replicas remain local (RF=1).
+In the single-node KRaft setup, both topics are stored on one broker. With replication factor 1, every partition has a single copy and no additional replicas are created.

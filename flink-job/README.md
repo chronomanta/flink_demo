@@ -27,7 +27,7 @@ First Apache Flink demo job (DataStream API) for the pipeline:
 - First start: from oldest offset (`earliest`)
 - Next starts: from latest checkpoint-committed offset
 - Checkpoints: every 10 seconds; Flink commits Kafka offsets on completed checkpoints
-- Parallelism: `2`
+- Default JobManager parallelism: `2`; the value can be changed when submitting a job
 
 ## Build JAR
 
