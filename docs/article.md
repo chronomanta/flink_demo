@@ -1,26 +1,5 @@
 # Przetwarzanie równoległe i rozproszone z Apache Flink w projekcie demonstracyjnym
 
-## Streszczenie
-
-Ten dokument opisuje projekt demonstracyjny, który przetwarza strumień danych czujników przy użyciu Apache Kafki i Apache Flinka. Generator napisany w Pythonie publikuje pomiary do tematu wejściowego Kafki, Apache Flink agreguje dane dla poszczególnych czujników i zapisuje wyniki do tematu wyjściowego. Kontenery Docker uruchamiają Flink, Kafkę, monitorowanie i interfejsy administracyjne na trzech fizycznych komputerach połączonych siecią LAN.
-
-Tekst skupia się na pojęciach równoległości i przetwarzania rozproszonego, implementacji joba oraz metodologii eksperymentów. Liczby wynikowe nie są znane przed wykonaniem pomiarów i zostały zastąpione placeholderami. Materiały graficzne nie zostały tworzone fikcyjnie; wymagają późniejszego wstawienia rzeczywistych zrzutów ekranu i wykresów.
-
-**TABELA 1 – Zakres i stan informacji.**
-
-| Obszar | Informacja potwierdzona w repozytorium lub poleceniu | Stan |
-|---|---|---|
-| Kafka | Kafka 4.4.0, tematy `sensor-data` i `sensor-processed`, po 4 partycje | Potwierdzona |
-| Flink | Job DataStream API, checkpoint co 10 s, `KafkaSource`, `KafkaSink` | Potwierdzona |
-| Python | Generator 20 czujników domyślnie, domyślnie 10 odczytów/s | Potwierdzona |
-| Docker Compose | Niezależne konfiguracje dla trzech hostów | Potwierdzona |
-| Monitoring | Prometheus, Grafana i Node Exporter | Potwierdzony |
-| Wyniki eksperymentów | Scenariusze i metryki bez pomiarów | Wymaga uzupełnienia |
-| Przykładowe adresy LAN | Control node `.100`; TaskManagery `.101/.102` | Potwierdzona |
-| Wersja Flinka | `2.3.1` w `pom.xml` i obrazach Docker Compose | Potwierdzona |
-
----
-
 ## 1. Wprowadzenie do przetwarzania równoległego i rozproszonego
 
 ### 1.1. Dlaczego sekwencyjne przetwarzanie nie zawsze wystarcza
@@ -345,22 +324,22 @@ Aby uruchomić infrastrukturę demonstracyjną, wystarczy uruchomić odpowiednie
 
 ![Kafka UI po uruchomieniu infrastruktury](assets/kafka_ui.png)
 
-**RYSUNEK 5 – Kafka UI po starcie infrastruktury (przed uruchomieniem joba Flinka).**  
+**Kafka UI po starcie infrastruktury (przed uruchomieniem joba Flinka).**  
 Widoczna jest lista topików `sensor-data` i `sensor-processed`. Oba topiki mają po 4 partycje i współczynnik replikacji 1, co potwierdza poprawne utworzenie warstwy wejścia/wyjścia dla pipeline’u.
 
 ![Flink Web UI po uruchomieniu klastra](assets/flink_ui.png)
 
-**RYSUNEK 6 – Flink Web UI po starcie klastra (przed uruchomieniem joba).**  
+**Flink Web UI po starcie klastra (przed uruchomieniem joba).**  
 Dashboard pokazuje aktywne zasoby klastra: 2 TaskManagery i łącznie 8 dostępnych slotów. Liczba uruchomionych aplikacji wynosi 0, co jest oczekiwane na etapie samego uruchomienia infrastruktury.
 
 ![Grafana – sekcje Data Processing i Load Distribution przed startem joba](assets/grafana_init_data.png)
 
-**RYSUNEK 7 – Grafana (część 1): Data Processing i Load Distribution przed startem joba.**  
+**Grafana (część 1): Data Processing i Load Distribution przed startem joba.**  
 Panele sekcji A i B pokazują stan `No data`, co jest zgodne z momentem wykonania zrzutu: infrastruktura działa, ale job Flinka i generator danych nie zostały jeszcze uruchomione. Jednocześnie panel slotów wskazuje 8 slotów dostępnych i 0 zajętych.
 
 ![Grafana – sekcja Hardware Monitoring po uruchomieniu infrastruktury](assets/grafana_init_hardware.png)
 
-**RYSUNEK 8 – Grafana (część 2): Hardware Monitoring po uruchomieniu infrastruktury.**  
+**Grafana (część 2): Hardware Monitoring po uruchomieniu infrastruktury.**  
 Widzimy bazowe obciążenie CPU, RAM, sieci i dysku przed uruchomieniem joba, czyli punkt odniesienia do późniejszych eksperymentów.
 
 Jeżeli wszystko działa poprawnie, możemy przejść do uruchomienia joba Flinka i generatora danych, aby rozpocząć eksperymenty.
@@ -377,7 +356,7 @@ Każdy scenariusz jest wykonywany jednokrotnie. Dla każdego uruchomienia zbiera
 
 #### Eksperyment A – streaming 1000 odczytów/s
 
-**TABELA 8 – Plan eksperymentu A.**
+**Plan eksperymentu A.**
 
 | Scenariusz | Parallelism |
 |---|---:|
@@ -388,7 +367,7 @@ Najpierw uruchamiany jest job Flinka, następnie generator z docelowym tempem 10
 
 #### Eksperyment B – streaming 15000 odczytów/s
 
-**TABELA 9 – Plan eksperymentu B.**
+**Plan eksperymentu B.**
 
 | Scenariusz | Parallelism |
 |---|---:|
@@ -402,7 +381,7 @@ Pierwszym krokiem jest uruchomienie joba, następnie generator z tempem 15000 od
 
 W eksperymencie C generator zapisuje około 9 000 000 odczytów do Kafki przed uruchomieniem joba Flinka. Następnie `KafkaSource` odczytuje wcześniej zgromadzony strumień. Nie jest to osobna implementacja Batch API i nie należy przedstawiać tej sytuacji jako Batch Job.
 
-**TABELA 10 – Plan eksperymentu C.**
+**Plan eksperymentu C.**
 
 | Scenariusz | Parallelism | Kolejność |
 |---|---:|---|
@@ -415,7 +394,7 @@ Scenariusz C może ujawnić wpływ backlogu Kafki i szybkości odczytu, ale wyni
 
 ### 7.2. Metryki
 
-**TABELA 11 – Metryki eksperymentów.**
+**Metryki eksperymentów.**
 
 | Metryka | Znaczenie |
 |---|---|
@@ -429,7 +408,7 @@ Scenariusz C może ujawnić wpływ backlogu Kafki i szybkości odczytu, ale wyni
 
 ### 7.3. Wyniki eksperymentów
 
-**TABELA 12 – Zbiorcze porównanie scenariuszy (na podstawie dostarczonych zrzutów).**
+**Zbiorcze porównanie scenariuszy (na podstawie dostarczonych zrzutów).**
 
 | Wariant | Parallelism | Max Records In/s | Max Records Out/s | Podział pracy między workerami (max Records In/s) | Zajęte sloty | Maks. CPU host [%] |
 |---|---:|---:|---:|---|---:|---:|
@@ -495,7 +474,7 @@ W scenariuszach backlogowych skala jest wyraźnie większa: od ~43K/s (`p=1`) do
 
 Najważniejszy wniosek jest zgodny z celem artykułu: obliczenia faktycznie rozkładają się na workery i przekładają się na ich obciążenie. Widać to zarówno w panelach `Records In / s by TaskManager`, jak i w sekcjach sprzętowych CPU/RAM.
 
-W eksperymentach A i B zwiększanie `parallelism` nie podnosiło zauważalnie przepustowości całego pipeline’u, bo limit był wyznaczony przez tempo generatora (odpowiednio ~1K/s i ~15K/s). Efekt zwiększania równoległości był tu przede wszystkim dystrybucyjny: przeniesienie części pracy z jednego workera na dwa.
+W eksperymentach A i B zwiększanie `parallelism` nie podnosiło przepustowości, ponieważ generator utrzymywał stałe tempo wejścia (odpowiednio ~1K/s i ~15K/s). Tym samym te scenariusze nie dochodziły do granicy przepustowości jednej maszyny ani całego pipeline’u. Ich głównym efektem było dystrybucyjne przeniesienie części pracy z jednego workera na dwa.
 
 Najmocniej skaluje się scenariusz backlogowy C: wzrost z ~43K/s (`p=1`) do ~100K/s (`p=4`) jest duży i dobrze widoczny. Przejście z `p=4` do `p=8` daje już mniejszy przyrost (do ~106K/s) i wyraźnie większy narzut na CPU oraz nierównomierność (`Data Skew`), co jest spójne z ograniczeniem 4 partycji wejściowego topiku.
 
@@ -511,46 +490,14 @@ Kluczową implementacją jest 20-elementowa średnia krocząca per `sensor_id`, 
 
 Zrealizowane scenariusze potwierdzają dwa praktyczne punkty:
 
-1. Dla stałego tempa wejścia (`A`, `B`) parallelism głównie poprawia rozłożenie pracy między hosty, a nie maksymalny throughput.
-2. Dla backlogu (`C`) parallelism realnie zwiększa przepustowość, ale z malejącym zwrotem przy `p > liczba partycji`.
+1. Dla stałego tempa wejścia (`A`, `B`) parallelism głównie poprawia rozłożenie pracy między hosty. Generator nie dochodził do granicy przepustowości jednej maszyny ani całego pipeline’u, więc te testy nie mierzyły maksymalnego throughput.
+2. Dla backlogu (`C`) mierzono skalowanie przepustowości: parallelism realnie ją zwiększał, ale z malejącym zwrotem przy `p > liczba partycji`.
 
 Wartość demonstracyjna projektu polega więc nie na „rekordach wydajności”, ale na czytelnym pokazaniu zależności: **jak konfiguracja równoległości wpływa na dystrybucję obciążeń i na granice skalowania w rzeczywistym DataStreamie Flinka**.
 
-### Możliwe kierunki rozwoju
-
-Następujące elementy są możliwymi kierunkami rozwoju i nie są obecnie zaimplementowane:
-
-- Event Time i znacznik czasu z pola `timestamp`,
-- operacje okienkowe oparte na zdarzeniach lub czasie przetwarzania,
-- obsługa opóźnionych rekordów przez wodowane okna,
-- dokładniejsze pomiary end-to-end latency,
-- dokładniejsze testy obciążenia i powtórzenia eksperymentów,
-- środowisko z większą liczbą węzłów i większą redundancją Kafki,
-- bardziej zaawansowane testy walidacji i jakości danych,
-- metryki bardziej szczegółowego rozdzielenia obciążenia po partycji i kluczu.
-
 ---
 
-## 9. Materiały graficzne i ich opisy
-
-W artykule wykorzystano następujące materiały z katalogu `docs/assets`:
-
-- uruchomienie środowiska: `kafka_ui.png`, `flink_ui.png`, `grafana_init_data.png`, `grafana_init_hardware.png`,
-- eksperyment A: `a1/*`, `a2/*`,
-- eksperyment B: `b1/*`, `b2/*`, `b3/*`,
-- eksperyment C: `c1/*`, `c2/*`, `c3/*`, `c4/*`.
-
-Każdy scenariusz eksperymentalny zawiera zestaw trzech zrzutów:
-
-1. Flink Web UI (stan joba i parallelism operatorów),
-2. Grafana: Data Processing + Load Distribution (throughput i podział obciążenia),
-3. Grafana: Hardware Monitoring (CPU/RAM/sieć/dysk workerów).
-
----
-
-## 10. Źródła i dokumentacja
-
-Odnośniki poniżej opisują ogólną dokumentację Apache Flink; artykuł opisuje projekt w wersji 2.3.1, którą deklarują Maven i obrazy Docker Compose.
+## 9. Źródła i dokumentacja
 
 ### Dokumentacja Apache Flink
 
@@ -562,7 +509,7 @@ Odnośniki poniżej opisują ogólną dokumentację Apache Flink; artykuł opisu
 - [Flink Checkpoints](https://nightlies.apache.org/flink/flink-docs-master/docs/dev/datastream/fault-tolerance/checkpointing/)
 - [Flink Parallelism](https://nightlies.apache.org/flink/flink-docs-master/docs/dev/datastream/execution/parallel_execution/)
 
-### Dokumentacja pozostałych technologii
+### Dokumentacja pozostałych użytych technologii
 
 - [Apache Kafka documentation](https://kafka.apache.org/documentation/)
 - [Apache Kafka KRaft overview](https://kafka.apache.org/documentation/#kraft)
@@ -570,17 +517,4 @@ Odnośniki poniżej opisują ogólną dokumentację Apache Flink; artykuł opisu
 - [Grafana documentation](https://grafana.com/docs/grafana/latest/)
 - [Kafka UI GitHub repository](https://github.com/provectus/kafka-ui)
 
-Odwołania do oficjalnej dokumentacji opisują ogólne modele i mechanizmy Apache Flink. Funkcjonalności konkretnego projektu są opisane w poprzednich rozdziałach na podstawie źródeł Java i konfiguracji Docker.
-
 ---
-
-## 11. Lista informacji do uzupełnienia przez autora
-
-Wartości do potwierdzenia przed ostatecznym opublikowaniem artykułu:
-
-1. rzeczywiste nazwy i identyfikatory hostów,
-2. rzeczywiste parametry sieciowe i przepustowość LAN,
-3. długość każdego scenariusza i moment wykonania zrzutów,
-4. metoda pomiaru end-to-end latency,
-5. zakres niepewności pomiarów (jednokrotne uruchomienia, bez serii powtórzeń),
-6. ewentualne dodatkowe metryki opóźnień i lagu Kafki, jeśli będą wymagane w finalnej wersji.
