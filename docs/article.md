@@ -1,4 +1,4 @@
-# Przetwarzanie strumieniowe, równoległe i rozproszone z wykorzystaniem Apache Flink – projekt demonstracyjny i analiza wydajności
+# Apache Flink w praktyce – przetwarzanie strumieniowe i analiza skalowania
 
 ## 1. Wprowadzenie do przetwarzania równoległego i rozproszonego
 
@@ -22,7 +22,7 @@ W praktyce skaluje się system na dwa sposoby:
 
 Wertykalne skalowanie jest prostsze operacyjnie, ale ma twardy limit sprzętowy i kosztowy. Horyzontalne skalowanie daje większy potencjał wzrostu, ale wymaga rozwiązywania problemów podziału danych, koordynacji i odporności na awarie.
 
-Podejście równoległe i rozproszone stosuje się wtedy, gdy wymagane są niski czas przetwarzania, wysoki throughput lub elastyczne skalowanie. Korzyści to przede wszystkim wydajność i odporność na wzrost wolumenu danych; ograniczenia to większa złożoność systemu, koszty komunikacji sieciowej i trudniejsza obserwowalność.
+Przetwarzanie równoległe i rozproszone pozwala zwiększać przepustowość oraz skalować system wraz ze wzrostem ilości danych. Wiąże się jednak z większą złożonością, kosztami komunikacji sieciowej i trudniejszą diagnostyką.
 
 ### 1.2. Przetwarzanie strumieniowe
 
@@ -113,7 +113,7 @@ W zadaniach strumieniowych rozróżnienie to jest kluczowe, ponieważ wpływa na
 
 ### 3.1. Cel projektu
 
-Projekt ma demonstracyjnie pokazać przetwarzanie danych z czujników IoT w czasie rzeczywistym. Apache Kafka pełni rolę kolejki odczytów wejściowych, jak i wyników przetworzenia. Apache Flink odczytuje, waliduje i agreguje strumień według identyfikatora czujnika. Pomocniczo użyłem Prometheusa i Grafany, aby przedstawić metryki i wizualizacje obciążenia systemu.
+Projekt ma demonstracyjnie pokazać przetwarzanie danych z czujników IoT w czasie rzeczywistym. Apache Kafka przechowuje dane wejściowe i wyniki przetwarzania. Apache Flink odczytuje rekordy, waliduje je i agreguje według identyfikatora czujnika. Pomocniczo użyłem Prometheusa i Grafany, aby przedstawić metryki i wizualizacje obciążenia systemu.
 
 Kod testowego projektu, konfiguracja środowiska i instrukcja uruchomienia są dostępne w repozytorium [chronomanta/flink_demo](https://github.com/chronomanta/flink_demo).
 
@@ -219,7 +219,7 @@ W jednowęzłowej konfiguracji Kafki KRaft wszystkie partycje przechowywane są 
 
 ### 4.4. Apache Flink
 
-Rola joba Flinka w tym systemie jest przede wszystkim biznesowa: zamienić surowe pomiary z czujników w dane gotowe do dalszej analizy.
+Zadaniem joba Flinka jest przekształcenie surowych pomiarów z czujników w dane gotowe do dalszej analizy.
 
 W praktyce oznacza to cztery kroki:
 
@@ -228,11 +228,9 @@ W praktyce oznacza to cztery kroki:
 3. obliczenie wartości pochodnych dla każdego czujnika (m.in. średniej temperatury) i oznaczenie prostych anomalii,
 4. zapis przetworzonych rekordów do topiku `sensor-processed`.
 
-Dzięki temu wyjściowy strumień zawiera nie tylko dane wejściowe, ale też ich podstawową interpretację operacyjną: które odczyty są podejrzane oraz jak zachowuje się temperatura danego czujnika w krótkim horyzoncie czasowym.
+Strumień wyjściowy zawiera dane pomiarowe uzupełnione o średnią temperaturę i oznaczenia anomalii. Może być wykorzystywany przez kolejne komponenty analityczne, dashboardy lub systemy alarmowe.
 
-Tak przygotowane dane mogłyby być następnie konsumowane przez kolejne komponenty analityczne, dashboardy lub systemy alarmowe.
-
-### 4.5. Komponenty monitoringu i obserwowalności (observability; warstwa demonstracyjna)
+### 4.5. Komponenty monitoringu i obserwowalności
 
 Kafka UI, Prometheus, Grafana, Node Exporter i Flink Web UI pełnią w tym projekcie rolę **warstwy obserwowalności**. Służą do czytelnego pokazania zachowania pipeline’u, rozkładu obciążenia i metryk wykonania.
 
@@ -292,9 +290,7 @@ Checkpointing pozwala odtworzyć stan aplikacji i pozycję odczytu po awarii. Je
 
 ### 5.2. Model
 
-`SensorEvent` jest rekordem reprezentującym wejściowy pomiar.
-
-`ProcessedSensorEvent` jest rekordem reprezentującym wynik przetwarzania, który zawiera dodatkowe pola: średnią temperaturę i oznaczenie anomalii.
+`SensorEvent` reprezentuje wejściowy pomiar, natomiast `ProcessedSensorEvent` zawiera dane po przetworzeniu, uzupełnione o średnią temperaturę i oznaczenie anomalii.
 
 ### 5.3. Pipeline DataStream: od danych wejściowych do danych wynikowych
 
@@ -306,7 +302,7 @@ W tej implementacji najważniejszy jest pełny przepływ logiczny, a nie pojedyn
 4. **Process Function** – dla każdego klucza wykonywane są obliczenia stanu i oznaczanie anomalii.
 5. **Sink** – wynikowy model `ProcessedSensorEvent` jest zapisywany do topiku `sensor-processed` przez `KafkaSink`.
 
-Najważniejszy komponent Flinka w tym miejscu to `keyBy` wraz z przetwarzaniem kluczowanym. To właśnie ten mechanizm pozwala utrzymywać osobny stan dla każdego `sensor_id` i wykonywać obliczenia, które zależą od historii danego czujnika.
+`keyBy` jest kluczowy dla dalszego przetwarzania, ponieważ zapewnia osobny kontekst stanu dla każdego `sensor_id`.
 
 Poniżej skrócona mapa klas i odpowiedzialności:
 
@@ -320,13 +316,7 @@ Poniżej skrócona mapa klas i odpowiedzialności:
 
 ### 5.4. `SensorEventAggregator` – kluczowa logika biznesowa joba
 
-`SensorEventAggregator` to centralny punkt logiki przetwarzania. Klasa działa jako `KeyedProcessFunction`, więc pracuje osobno dla każdego `sensor_id`.
-
-W praktyce odpowiada za trzy rzeczy:
-
-1. utrzymanie krótkiej historii pomiarów temperatury per czujnik,
-2. obliczenie średniej kroczącej temperatury na podstawie tej historii,
-3. oznaczenie prostych anomalii, gdy bieżąca temperatura przekracza próg 30°C.
+`SensorEventAggregator` jest centralnym elementem logiki przetwarzania. Jako `KeyedProcessFunction` utrzymuje osobny stan dla każdego `sensor_id`. Odpowiada za przechowywanie 20 ostatnich pomiarów temperatury, obliczanie ich średniej kroczącej (SMA) oraz oznaczanie anomalii, gdy bieżąca temperatura przekracza 30°C.
 
 Jest to SMA (Simple Moving Average) liczone osobno dla każdego `sensor_id` z okna ostatnich 20 pomiarów, a nie z okna czasowego. Jeśli czujnik publikuje jeden pomiar na sekundę, okno obejmuje około 20 sekund; przy pomiarze raz na minutę obejmuje około 20 minut. Implementacja utrzymuje historię temperatur dla bieżącego klucza i równolegle przechowuje ich sumę, aby obliczenie średniej było tanie obliczeniowo.
 
@@ -348,13 +338,13 @@ final double averageTemperature = windowSum / window.size();
 
 Kod nie wykorzystuje Event Time ani watermarków. Znacznik czasu zawarty w rekordzie jest danymi zdarzenia, a nie podstawą automatycznego przełączania joba na semantykę Event Time.
 
-To klasyczny przykład jednego z podstawowych wzorców stream processingu: przetwarzania stanowego per klucz (`keyed state`). W takim podejściu wynik nie zależy wyłącznie od bieżącego zdarzenia, ale od sekwencji wcześniejszych pomiarów dla tego samego klucza.
+Przykład pokazuje przetwarzanie stanowe per klucz (`keyed state`), w którym wynik zależy również od wcześniejszych zdarzeń przypisanych do danego czujnika.
 
 ---
 
-## 6. Uruchomienie środowiska testowego (materiały wizualne)
+## 6. Środowisko testowe – weryfikacja i monitoring
 
-Aby uruchomić infrastrukturę demonstracyjną, wystarczy uruchomić odpowiednie stacki Docker Compose na każdym z hostów. Przed ich uruchomieniem należy zweryfikować poprawność adresów w infrastrukturze sieciowej. Po poprawnym uruchomieniu powinniśmy mieć dostęp do interfejsów administracyjnych i monitorujących:
+Infrastrukturę demonstracyjną uruchamia się za pomocą osobnych konfiguracji Docker Compose na każdym hoście. Przed uruchomieniem należy zweryfikować poprawność adresów w sieci. Po uruchomieniu dostępne są interfejsy administracyjne i monitorujące:
 
 ![Kafka UI po uruchomieniu infrastruktury](assets/kafka_ui.png)
 
@@ -376,7 +366,22 @@ Panele sekcji A i B pokazują stan `No data`, co jest zgodne z momentem wykonani
 **Grafana (część 2): Hardware Monitoring po uruchomieniu infrastruktury.**  
 Widzimy bazowe obciążenie CPU, RAM, sieci i dysku przed uruchomieniem joba, czyli punkt odniesienia do późniejszych eksperymentów.
 
-Jeżeli wszystko działa poprawnie, możemy przejść do uruchomienia joba Flinka i generatora danych, aby rozpocząć eksperymenty.
+Po uruchomieniu infrastruktury można przesłać i uruchomić job Flinka oraz uruchomić generator danych:
+
+![Przesłanie pliku JAR do Flink Web UI](assets/flink_upload_jar.png)
+
+**Przesłanie JAR – Flink Web UI.**  
+Na tym etapie plik `flink-job.jar` jest dodawany do Flink Web UI i może zostać użyty do uruchomienia joba.
+
+![Uruchomienie joba w Flink Web UI](assets/flink_submit_job.png)
+
+**Uruchomienie joba – Flink Web UI.**  
+Po wskazaniu przesłanego pliku JAR i skonfigurowaniu parametrów job zostaje przesłany do klastra i rozpoczyna przetwarzanie danych.
+
+![Uruchomienie generatora danych](assets/run_generator.png)
+
+**Uruchomienie generatora.**  
+Generator Python publikuje odczyty czujników do tematu wejściowego Kafki i rozpoczyna dostarczanie danych do uruchomionego pipeline’u Flinka.
 
 ---
 
@@ -384,7 +389,7 @@ Jeżeli wszystko działa poprawnie, możemy przejść do uruchomienia joba Flink
 
 ### 7.1. Metodyka eksperymentów
 
-Celem eksperymentów jest demonstracyjne pokazanie, że obliczenia rzeczywiście rozkładają się na węzły worker i wpływają na ich obciążenie. To nie jest profesjonalny benchmark laboratoryjny, tylko porównanie scenariuszy uruchamianych w tych samych warunkach infrastruktury.
+Eksperymenty mają pokazać, jak Flink rozkłada obliczenia między węzły i jak wpływa to na ich obciążenie. Nie są profesjonalnym benchmarkiem laboratoryjnym, lecz porównaniem scenariuszy w tej samej infrastrukturze.
 
 Każdy scenariusz jest wykonywany jednokrotnie. Dla każdego uruchomienia zbierane są zrzuty z Flink Web UI i Grafany oraz podstawowe metryki (throughput, CPU, backpressure, sloty), tak aby porównać zachowanie pipeline’u między wariantami parallelismu.
 
@@ -409,7 +414,7 @@ Najpierw uruchamiany jest job Flinka, następnie generator z docelowym tempem 10
 | B2 | 2 |
 | B3 | 4 |
 
-Pierwszym krokiem jest uruchomienie joba, następnie generator z tempem 15000 odczytów na sekundę. Oczywistym celem porównania jest określenie, czy większa część obciążenia zostanie rozłożona i czy pojawia się backpressure lub ograniczenie Kafki.
+Pierwszym krokiem jest uruchomienie joba, następnie generator z tempem 15000 odczytów na sekundę. Celem jest sprawdzenie, jak zmiana `parallelism` wpływa na rozkład obciążenia oraz czy pojawia się backpressure lub ograniczenie po stronie Kafki.
 
 #### Eksperyment C – dane zgromadzone w Kafce
 
@@ -444,7 +449,7 @@ Wariant `parallelism=8` ma charakter diagnostyczny. Cztery partycje wejściowego
 
 ### 7.3. Wyniki eksperymentów
 
-Wszystkie wyniki przedstawione w tej sekcji, łącznie z tabelami i zrzutami ekranu, pochodzą z uruchomienia projektu testowego z repozytorium [chronomanta/flink_demo](https://github.com/chronomanta/flink_demo).
+Wyniki, tabele i zrzuty ekranu przedstawiają pomiary wykonane w projekcie demonstracyjnym.
 
 **Zbiorcze porównanie scenariuszy.**
 
@@ -485,7 +490,7 @@ xychart-beta
 ![A1 – Grafana Data Processing i Load Distribution](assets/a1/grafana_data_load.png)
 ![A1 – Grafana Hardware Monitoring](assets/a1/grafana_hw.png)
 
-W A1 cały strumień jest obsługiwany przez `worker-node-1`; A2 rozkłada ten sam strumień niemal po równo na oba workery, bez wzrostu throughput (limit wejścia to 1000/s).
+W A1 cały strumień obsługuje `worker-node-1`. W A2 obciążenie rozkłada się niemal równomiernie między oba workery, ale throughput pozostaje bez zmian ze względu na limit generatora wynoszący 1000 rekordów/s.
 
 ![A2 – Flink Web UI](assets/a2/flink.png)
 ![A2 – Grafana Data Processing i Load Distribution](assets/a2/grafana_data_load.png)
@@ -505,7 +510,7 @@ W A1 cały strumień jest obsługiwany przez `worker-node-1`; A2 rozkłada ten s
 ![B3 – Grafana Data Processing i Load Distribution](assets/b3/grafana_data_load.png)
 ![B3 – Grafana Hardware Monitoring](assets/b3/grafana_hw.png)
 
-W B1–B3 throughput utrzymuje się blisko 15K/s w każdym wariancie, ale dopiero `parallelism` 2 i 4 rozkładają pracę na dwa hosty robocze.
+We wszystkich wariantach throughput pozostaje bliski 15K rekordów/s. Dopiero przy `parallelism` równym 2 lub 4 obciążenie rozkłada się między oba hosty robocze.
 
 #### Scenariusze C1–C4 (backlog ~9 mln rekordów)
 
@@ -547,8 +552,8 @@ Kluczową implementacją jest 20-elementowa średnia krocząca per `sensor_id`, 
 
 Zrealizowane scenariusze potwierdzają dwa praktyczne punkty:
 
-1. Dla stałego tempa wejścia (`A`, `B`) parallelism głównie poprawia rozłożenie pracy między hosty. Generator nie dochodził do granicy przepustowości jednej maszyny ani całego pipeline’u, więc te testy nie mierzyły maksymalnego throughput.
-2. Dla backlogu (`C`) mierzono skalowanie przepustowości: parallelism realnie ją zwiększał, ale z malejącym zwrotem przy `p > liczba partycji`.
+1. Przy stałym tempie napływu danych (A i B) zwiększenie `parallelism` poprawiało rozłożenie obciążenia między hosty, ale nie zwiększało throughput.
+2. W eksperymencie z backlogiem (C) większa równoległość przyspieszała odczyt i przetwarzanie danych, choć uzyskiwane przyrosty malały przy wyższych wartościach `parallelism`.
 
 Wyniki mają charakter obserwacyjny i odnoszą się do konkretnych konfiguracji sprzętowych oraz programowych. Brak wielokrotnych powtórzeń oznacza, że nie można na ich podstawie określić zmienności pomiarów ani formułować uniwersalnych wniosków o wydajności Apache Flink.
 
