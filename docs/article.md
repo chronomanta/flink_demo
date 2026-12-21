@@ -1,4 +1,4 @@
-# Przetwarzanie równoległe i rozproszone z Apache Flink w projekcie demonstracyjnym
+# Przetwarzanie strumieniowe, równoległe i rozproszone z wykorzystaniem Apache Flink – projekt demonstracyjny i analiza wydajności
 
 ## 1. Wprowadzenie do przetwarzania równoległego i rozproszonego
 
@@ -98,7 +98,7 @@ W strumieniach wynik często zależy od historii, a nie tylko od bieżącego rek
 - `ListState` – lista wartości na klucz,
 - inne typy stanu (np. mapy) zależnie od potrzeb.
 
-Stan jest ściśle związany z odpornością na awarie: checkpointing i mechanizmy odtwarzania pozwalają wznowić obliczenia z kontrolowaną utratą postępu.
+Stan jest ściśle związany z odpornością na awarie: checkpointing i mechanizmy odtwarzania pozwalają wznowić obliczenia od ostatniego poprawnie zakończonego checkpointu.
 
 ### 2.6. Processing Time i Event Time
 
@@ -113,7 +113,9 @@ W zadaniach strumieniowych rozróżnienie to jest kluczowe, ponieważ wpływa na
 
 ### 3.1. Cel projektu
 
-Projekt ma demonstracyjnie pokazać przetwarzanie danych z czujników IoT w czasie rzeczywistym. Apache Kafka pełni rolę kolejki odczytów wejściowych, jak i wyników przetworzenia. Apache Flink odczytuje, waliduje i agreguje strumień według identyfikatora czujnika. Pomocniczo użyłem Prometheusa i Grafany aby przedstawić metryki i wizualizacje obciążenia systemu.
+Projekt ma demonstracyjnie pokazać przetwarzanie danych z czujników IoT w czasie rzeczywistym. Apache Kafka pełni rolę kolejki odczytów wejściowych, jak i wyników przetworzenia. Apache Flink odczytuje, waliduje i agreguje strumień według identyfikatora czujnika. Pomocniczo użyłem Prometheusa i Grafany, aby przedstawić metryki i wizualizacje obciążenia systemu.
+
+Kod testowego projektu, konfiguracja środowiska i instrukcja uruchomienia są dostępne w repozytorium [chronomanta/flink_demo](https://github.com/chronomanta/flink_demo).
 
 Celem eksperymentu jest obserwacja:
 
@@ -154,6 +156,16 @@ Adresy `.100/.101/.102` są przykładowe. W każdej instalacji należy zastąpi�
 | HP t620 #2 / worker node #2 | Flink TaskManager, Node Exporter |
 
 Kontenery są uruchamiane niezależnie na maszynach przez osobne pliki `docker-compose.yml`.
+
+W projekcie użyto następujących wersji podstawowych technologii:
+
+| Technologia | Wersja |
+|---|---|
+| Java | 17 |
+| Apache Flink | 2.3.1 |
+| Apache Kafka | 4.4.0 |
+| Flink Kafka Connector | 5.1.0-2.3 |
+| Docker Compose | osobne konfiguracje dla trzech hostów |
 
 ## 4. Architektura i komponenty projektu
 
@@ -201,6 +213,8 @@ Przykładowy odczyt z generatora (format JSON):
 
 Kafka pełni rolę bufora i źródła dla przetwarzania strumieniowego. Oba topiki `sensor-data` i `sensor-processed` są tworzone z 4 partycjami i współczynnikiem replikacji 1.
 
+Cztery partycje umożliwiają równoległość odczytu i zapisów z partycjonowaniem przez klucz `sensor_id`. Dzięki temu rekordy tego samego czujnika trafiają do tej samej partycji i, w sposób logiczny, do tego samego kontekstu stanu w przetwarzaniu kluczowanym. Liczba partycji nie narzuca natomiast identycznej liczby subtasków na pozostałych operatorach pipeline’u.
+
 W trybie jednowęzłowym KRaft wszystkie dane replikowane są lokalnie w ramach tego jednego węzła. Oznacza to, że przy większej ilości danych ograniczenia mogą być obserwowane na maszynie kontrolnej i w sieci ze względu na przepustowość i wydajność brokera.
 
 ### 4.4. Apache Flink
@@ -218,7 +232,7 @@ Dzięki temu wyjściowy strumień zawiera nie tylko dane wejściowe, ale też ic
 
 Tak przygotowane dane mogłyby być następnie konsumowane przez kolejne komponenty analityczne, dashboardy lub systemy alarmowe.
 
-### 4.5. Komponenty monitoringu i observability (warstwa demonstracyjna)
+### 4.5. Komponenty monitoringu i obserwowalności (observability; warstwa demonstracyjna)
 
 Kafka UI, Prometheus, Grafana, Node Exporter i Flink Web UI pełnią w tym projekcie rolę **warstwy obserwowalności**. Służą do czytelnego pokazania zachowania pipeline’u, rozkładu obciążenia i metryk wykonania.
 
@@ -274,6 +288,8 @@ Job uruchamia:
 - zapis commitu offsetów Kafki przy checkpointach,
 - delivery guarantee `AT_LEAST_ONCE` po stronie KafkaSink.
 
+Checkpointing pozwala odtworzyć stan aplikacji i pozycję odczytu po awarii. Jest to mechanizm związany z odzyskiwaniem, ale nie jest tożsamy z dokładnie jednokrotnym dostarczeniem całego przepływu. Wykorzystanie `AT_LEAST_ONCE` w KafkaSink oznacza, że w określonych sytuacjach rekordy mogą zostać zapisane ponownie, więc wynikowy potok nie zapewnia dokładnie jednokrotnego przetwarzania (exactly-once).
+
 ### 5.2. Model
 
 `SensorEvent` jest rekordem reprezentującym wejściowy pomiar.
@@ -312,7 +328,25 @@ W praktyce odpowiada za trzy rzeczy:
 2. obliczenie średniej kroczącej temperatury na podstawie tej historii,
 3. oznaczenie prostych anomalii, gdy bieżąca temperatura przekracza próg 30°C.
 
-Implementacja utrzymuje okno 20 ostatnich temperatur dla klucza i równolegle przechowuje ich sumę, aby obliczenie średniej było tanie obliczeniowo. Każdy nowy rekord aktualizuje stan danego czujnika i od razu generuje rekord wynikowy.
+Jest to SMA (Simple Moving Average) liczone osobno dla każdego `sensor_id` z okna ostatnich 20 pomiarów, a nie z okna czasowego. Jeśli czujnik publikuje jeden pomiar na sekundę, okno obejmuje około 20 sekund; przy pomiarze raz na minutę obejmuje około 20 minut. Implementacja utrzymuje historię temperatur dla bieżącego klucza i równolegle przechowuje ich sumę, aby obliczenie średniej było tanie obliczeniowo.
+
+Każdy nowy rekord aktualizuje stan danego czujnika i od razu generuje rekord wynikowy:
+
+```java
+window.addLast(currentTemperature);
+windowSum += currentTemperature;
+
+if (window.size() > SMA_WINDOW_SIZE) {
+    windowSum -= window.removeFirst();
+}
+
+recentTemperaturesState.update(new ArrayList<>(window));
+windowTemperatureSumState.update(windowSum);
+
+final double averageTemperature = windowSum / window.size();
+```
+
+Kod nie wykorzystuje Event Time ani watermarków. Znacznik czasu zawarty w rekordzie jest danymi zdarzenia, a nie podstawą automatycznego przełączania joba na semantykę Event Time.
 
 To klasyczny przykład jednego z podstawowych wzorców stream processingu: przetwarzania stanowego per klucz (`keyed state`). W takim podejściu wynik nie zależy wyłącznie od bieżącego zdarzenia, ale od sekwencji wcześniejszych pomiarów dla tego samego klucza.
 
@@ -390,7 +424,9 @@ W eksperymencie C generator zapisuje około 9 000 000 odczytów do Kafki przed u
 | C3 | 4 | najpierw 9 mln rekordów do Kafki, potem start joba |
 | C4 | 8 | najpierw 9 mln rekordów do Kafki, potem start joba |
 
-Scenariusz C może ujawnić wpływ backlogu Kafki i szybkości odczytu, ale wynik zależy od dostępnego miejsca na dysku, zastosowanego retencji i rzeczywistych warunków partycji. Wariant `parallelism=8` ma charakter diagnostyczny: pozwala zobaczyć, czy dalsze zwiększanie równoległości przy 4 partycjach wejściowych daje zysk, czy raczej narzut.
+Scenariusz C może ujawnić wpływ backlogu Kafki i szybkości odczytu, ale wynik zależy od dostępnego miejsca na dysku, zastosowanego retencji i rzeczywistych warunków partycji.
+
+Wariant `parallelism=8` ma charakter diagnostyczny. Cztery partycje wejściowego topiku ograniczają liczbę równoległych subtasków, które mogą jednocześnie pobierać dane ze źródła; nie oznacza to jednak, że wszystkie dalsze operatory muszą mieć równoległość ograniczoną do 4. Przy `parallelism=8` część subtasków źródła może pozostać bez przypisanej partycji, natomiast downstreamowe operatory nadal mogą być wykonywane przez osiem subtasków. Wynik pozwala więc oddzielić skalowanie odczytu ze źródła, skalowanie dalszego przetwarzania i faktyczne wykorzystanie zasobów dwóch TaskManagerów.
 
 ### 7.2. Metryki
 
@@ -408,7 +444,9 @@ Scenariusz C może ujawnić wpływ backlogu Kafki i szybkości odczytu, ale wyni
 
 ### 7.3. Wyniki eksperymentów
 
-**Zbiorcze porównanie scenariuszy (na podstawie dostarczonych zrzutów).**
+Wszystkie wyniki przedstawione w tej sekcji, łącznie z tabelami i zrzutami ekranu, pochodzą z uruchomienia projektu testowego z repozytorium [chronomanta/flink_demo](https://github.com/chronomanta/flink_demo).
+
+**Zbiorcze porównanie scenariuszy.**
 
 | Wariant | Parallelism | Max Records In/s | Max Records Out/s | Podział pracy między workerami (max Records In/s) | Zajęte sloty | Maks. CPU host [%] |
 |---|---:|---:|---:|---|---:|---:|
@@ -421,6 +459,25 @@ Scenariusz C może ujawnić wpływ backlogu Kafki i szybkości odczytu, ale wyni
 | C2 | 2 | 69.9K | 69.0K | `worker-1: 37.4K`, `worker-2: 39.3K` | 2 | 65.8 |
 | C3 | 4 | 100K | 99.4K | `worker-1: 55.6K`, `worker-2: 52.4K` | 4 | 82.3 |
 | C4 | 8 | 106K | 106K | `worker-1: 58.5K`, `worker-2: 56.5K` | 8 | 99.0 |
+
+Wartości maksymalne dla poszczególnych hostów i całego joba są wyznaczane niezależnie, dlatego nie należy ich sumować ani traktować jako pomiarów wykonanych w tej samej chwili. Służą przede wszystkim do porównania skali obciążenia.
+
+**Eksperyment C – maksymalne Records In/s.**
+
+| Parallelism | Maksymalne Records In/s |
+|---:|---:|
+| 1 | 43.2K |
+| 2 | 69.9K |
+| 4 | 100K |
+| 8 | 106K |
+
+```mermaid
+xychart-beta
+    title "Eksperyment C – maksymalne Records In/s"
+    x-axis ["p=1", "p=2", "p=4", "p=8"]
+    y-axis "Records In/s (tys.)" 0 --> 120
+    bar [43.2, 69.9, 100, 106]
+```
 
 #### Scenariusze A1–A2 (streaming 1000 odczytów/s)
 
@@ -476,7 +533,7 @@ Najważniejszy wniosek jest zgodny z celem artykułu: obliczenia faktycznie rozk
 
 W eksperymentach A i B zwiększanie `parallelism` nie podnosiło przepustowości, ponieważ generator utrzymywał stałe tempo wejścia (odpowiednio ~1K/s i ~15K/s). Tym samym te scenariusze nie dochodziły do granicy przepustowości jednej maszyny ani całego pipeline’u. Ich głównym efektem było dystrybucyjne przeniesienie części pracy z jednego workera na dwa.
 
-Najmocniej skaluje się scenariusz backlogowy C: wzrost z ~43K/s (`p=1`) do ~100K/s (`p=4`) jest duży i dobrze widoczny. Przejście z `p=4` do `p=8` daje już mniejszy przyrost (do ~106K/s) i wyraźnie większy narzut na CPU oraz nierównomierność (`Data Skew`), co jest spójne z ograniczeniem 4 partycji wejściowego topiku.
+Najmocniej skaluje się scenariusz backlogowy C: wzrost z ~43K/s (`p=1`) do ~100K/s (`p=4`) jest duży i dobrze widoczny. Przejście z `p=4` do `p=8` daje już mniejszy przyrost (do ~106K/s). W tym wariancie maksymalne obciążenie CPU osiągnęło 99%, co wskazuje na bliskie pełnego wykorzystanie zasobów obliczeniowych workerów i pomaga interpretować niewielki dalszy wzrost przepustowości. Wynikowi towarzyszy też nierównomierność (`Data Skew`) oraz ograniczenie czterech partycji wejściowego topiku.
 
 Backpressure rośnie wraz z ciężarem scenariusza C (szczególnie na operatorze źródłowym), ale nie powoduje załamania potoku: `Records In/s` i `Records Out/s` pozostają blisko siebie. Oznacza to, że pipeline pozostaje stabilny, choć przy najwyższych poziomach równoległości koszt dalszego skalowania staje się coraz mniej korzystny.
 
@@ -493,13 +550,21 @@ Zrealizowane scenariusze potwierdzają dwa praktyczne punkty:
 1. Dla stałego tempa wejścia (`A`, `B`) parallelism głównie poprawia rozłożenie pracy między hosty. Generator nie dochodził do granicy przepustowości jednej maszyny ani całego pipeline’u, więc te testy nie mierzyły maksymalnego throughput.
 2. Dla backlogu (`C`) mierzono skalowanie przepustowości: parallelism realnie ją zwiększał, ale z malejącym zwrotem przy `p > liczba partycji`.
 
+Wyniki mają charakter obserwacyjny i odnoszą się do konkretnych konfiguracji sprzętowych oraz programowych. Brak wielokrotnych powtórzeń oznacza, że nie można na ich podstawie określić zmienności pomiarów ani formułować uniwersalnych wniosków o wydajności Apache Flink.
+
 Wartość demonstracyjna projektu polega więc nie na „rekordach wydajności”, ale na czytelnym pokazaniu zależności: **jak konfiguracja równoległości wpływa na dystrybucję obciążeń i na granice skalowania w rzeczywistym DataStreamie Flinka**.
 
 ---
 
 ## 9. Źródła i dokumentacja
 
+### Repozytorium projektu
+
+- [chronomanta/flink_demo](https://github.com/chronomanta/flink_demo) – kod źródłowy projektu demonstracyjnego, konfiguracja Docker Compose i instrukcja uruchomienia
+
 ### Dokumentacja Apache Flink
+
+Poniższe odnośniki opisują modele i mechanizmy Apache Flink; wartości i konfiguracje projektu odnoszą się do wersji 2.3.1.
 
 - [Apache Flink — dokumentacja główna](https://nightlies.apache.org/flink/flink-docs-master/)
 - [Flink DataStream API](https://nightlies.apache.org/flink/flink-docs-master/docs/dev/datastream/overview/)
